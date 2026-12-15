@@ -241,6 +241,8 @@ src/core/     TypeScript, platform-free. Compiled with NO DOM and NO Node types
   replay.ts     replay a recorded walk (ori.trace/1 or GPX) on a virtual clock
   synthwalk.ts  a SYNTHETIC walk from route geometry, for tests (labelled as such)
   text.ts       caption sentence rule (shared with tools/make_narration.py)
+  glassesloop.ts  GlassesLoop: one frame of the tour on any glasses (figures, card, HUD line);
+                shared by the Lens port and glasses-ar.html
   groupaudio.ts passing groups never talk over each other (patent Part A): predicts
                 where each group is and when it speaks, finds encounters within
                 interferenceM, plans the cheapest holds at flex points (a silent
@@ -254,6 +256,12 @@ src/web/      browser adapters: platform (clock, fetch, storage), sensors (GPS,
               (light, shadow, occlusion), ar.ts, fur3d.ts; groups.ts (demo)
 vendor/       three.js bundled by tools/vendor_three.mjs (the build runs it), MIT
 ar.html       the figure page: the tour with figures in AR, and free placement
+glasses-ar.html  the tour on glasses with a WebXR browser (Snap Specs, Chrome on Android XR):
+              src/web/glassesar.ts, hud3d.ts (panel that follows the view)
+ports/lens/   Snap Specs (Lens Studio) adapters for every port, runtime.ts, component/OriTour.ts;
+              exported by tools/export_lens.mjs (npm run export:lens); config/specs-sites.json
+              holds Custom Location scan IDs; simulated pair in test/fakespecs.ts.
+              docs/GLASSES_PORT.md: what is built, how to try it, what needs a pair
 groups.html   group audio demo: two simulated groups on the real route (from ar.html)
 assets/figures/  figure models (glb + usdz), credited in CREDITS.md
 dist/         compiled JS, COMMITTED (static hosting has no build step); CI fails if stale
@@ -330,7 +338,8 @@ that branch gives a clean URL once Caleb enables it in repo settings.
 3. Content pipeline: folder in, validated bundle out, so site two is a
    weekend. 2.5D scene layers (`scene.layers`: drawn with heading parallax by
    `src/web/scene.ts`; no stop has real layer art yet).
-4. Device shells as hardware appears: Snap Spectacles (Lens Studio, has GPS,
+4. Device shells (Specs Lens port and glasses-ar.html BUILT 2026-12-15,
+   untested on hardware; docs/GLASSES_PORT.md): Snap Spectacles (Lens Studio, has GPS,
    heading and world anchors), Meta Ray-Ban Display (600x600 heading-gated
    cards; whether its Web Apps expose a compass heading is the first thing to
    test, `?facing=off` is the fallback), Android wrapper for XREAL/RayNeo.
