@@ -1,0 +1,171 @@
+// The whole Specs tour, wired: everything OriTour.ts (the Lens component)
+// would otherwise do by hand, kept here so the headless simulator
+// (test/specs-lens.test.ts) runs exactly the wiring the glasses run.
+//
+// OriTour.ts gathers the Lens objects (camera, location service, World Query
+// session, anchor session, Custom Locations, text panel, audio component,
+// bundled files), calls createSpecsTour(), then each frame calls update() and
+// draws what it returns. Nothing here touches a Lens global.
+
+import { FIGURES, type FigureInfo } from "../../src/core/figures.ts";
+import type { Clock, Storage, TrackingQuality } from "../../src/core/ports.ts";
+import { TourSession } from "../../src/core/session.ts";
+import type { Pose } from "../../src/core/space.ts";
+import { loadTour } from "../../src/core/tour.ts";
+import { TourFigures, tourSites } from "../../src/core/tourfigures.ts";
+import type { CaptionCue, Tour } from "../../src/core/types.ts";
+import { GlassesLoop, type GlassesFrame } from "../glasses/loop.ts";
+import { LensAudio } from "./audio.ts";
+import { toLensUnits } from "./convert.ts";
+import { LensDisplay, type LensPanel } from "./display.ts";
+import type {
+  LensAnchorSession,
+  LensAudioComponent,
+  LensDataStore,
+  LensHitTestSession,
+  LensLocatedAt,
+  LensLocationService,
+  LensQuat,
+  LensTransform,
+  LensVec3,
+} from "./lens.ts";
+import { bundledAssets, FrameScheduler, lensClock, lensStorage, seededStorage } from "./platform.ts";
+import { LensHeadingSource, LensLocationSource } from "./sensors.ts";
+import { customSeeds, validateSites, type CustomSite } from "./sites.ts";
+import { LensWorldTracker } from "./tracker.ts";
+
+/** Where the Custom Location IDs live in the bundle (and in the repo: ori_tour/config/specs-sites.json). */
+export const SITES_FILE = "config/specs-sites.json";
+
+export interface SpecsTourDeps {
+  /** ms on one clock: `() => getTime() * 1000`. */
+  nowMs: () => number;
+  /** The package folder inside the bundle, e.g. "content/falls-park/". */
+  base: string;
+  /** Bundled text files by path (the package's tour.json, map.json, cue files; config/specs-sites.json). */
+  files: ReadonlyMap<string, string>;
+  /** Bundled narration tracks by package path ("content/falls-park/audio/falls.m4a" -> AudioTrackAsset). */
+  tracks: ReadonlyMap<string, unknown>;
+  camera: LensTransform;
+  location: LensLocationService;
+  /** GeoLocation.getNorthAlignedHeading */
+  headingOf: (q: LensQuat) => number;
+  /** Set true on the first device run if turning right lowers the heading. */
+  flipHeading?: boolean;
+  hits?: LensHitTestSession;
+  anchors?: LensAnchorSession;
+  locations?: readonly LensLocatedAt[];
+  quality?: () => TrackingQuality;
+  store: LensDataStore;
+  panel: LensPanel;
+  audio: LensAudioComponent;
+  /** Custom Location sites by stop id; default: the bundled config/specs-sites.json. */
+  sites?: Readonly<Record<string, CustomSite>>;
+}
+
+export interface SpecsTour {
+  session: TourSession;
+  tracker: LensWorldTracker;
+  loop: GlassesLoop;
+  display: LensDisplay;
+  storage: Storage;
+  clock: Clock;
+  /** Start sensors and the tour (after the Lens has started). */
+  start(): Promise<void>;
+  /** Once per frame: timers, tracking, figures, card, panel. Returns what to draw. */
+  update(): GlassesFrame;
+  /** A pinch on nothing in particular: place the figure, or show the scene. */
+  select(): Promise<"placed" | "forced" | "nothing">;
+  stop(): void;
+}
+
+/** Where to put a Lens SceneObject for a core pose (centimetres, same axes). */
+export function lensPlacement(pose: Pose): { position: LensVec3; rotation: LensQuat } {
+  return { position: toLensUnits(pose.position), rotation: { ...pose.orientation } };
+}
+
+/** The figure files a Lens needs, by model id: import each glb into Lens Studio as a prefab with this name. */
+export function figurePrefabNames(tour: Tour): Map<string, FigureInfo> {
+  const out = new Map<string, FigureInfo>();
+  for (const s of tour.stops) {
+    const f = s.figure ? FIGURES.find((x) => x.id === s.figure?.model) : undefined;
+    if (f) out.set(f.id, f);
+  }
+  return out;
+}
+
+export async function createSpecsTour(d: SpecsTourDeps): Promise<SpecsTour> {
+  const clock = lensClock(d.nowMs);
+  const scheduler = new FrameScheduler(clock);
+  const assets = bundledAssets(d.files);
+  const { tour } = await loadTour(d.base, assets);
+  const storageKey = `ori-figure-anchor:${tour.id}`;
+
+  let sites = d.sites;
+  const sitesFile = d.files.get(SITES_FILE);
+  if (!sites && sitesFile) {
+    const raw = JSON.parse(sitesFile) as unknown;
+    const errs = validateSites(
+      raw,
+      tour.stops.map((s) => s.id),
+    );
+    if (errs.length) throw new Error(`specs-sites.json: ${errs.join("; ")}`);
+    sites = (raw as { sites: Record<string, CustomSite> }).sites;
+  }
+  const storage = seededStorage(lensStorage(d.store), customSeeds(storageKey, sites ?? {}));
+
+  const cueCache = new Map<string, CaptionCue[] | null>();
+  const audio = new LensAudio({
+    component: d.audio,
+    track: (p) => d.tracks.get(p.replace(/^\.\//, "")) ?? null,
+    cues: (p) => {
+      const key = p.replace(/^\.\//, "");
+      if (!cueCache.has(key)) {
+        const text = d.files.get(key);
+        cueCache.set(key, text ? (JSON.parse(text) as CaptionCue[]) : null);
+      }
+      return cueCache.get(key) ?? null;
+    },
+    clock,
+    scheduler,
+  });
+  const display = new LensDisplay(d.panel, clock);
+  const session = new TourSession(tour, { clock, scheduler, audio, display }, { requireFacing: true, hasMap: false });
+  const tracker = new LensWorldTracker({
+    camera: d.camera,
+    clock,
+    hits: d.hits,
+    anchors: d.anchors,
+    locations: d.locations,
+    quality: d.quality,
+  });
+  const figures = new TourFigures(tracker, tourSites(tour), { storage, storageKey, device: "glasses" });
+  const loop = new GlassesLoop(session, figures);
+
+  return {
+    session,
+    tracker,
+    loop,
+    display,
+    storage,
+    clock,
+    async start() {
+      await tracker.start(() => {});
+      await session.start({
+        location: new LensLocationSource(d.location, clock, scheduler),
+        heading: new LensHeadingSource(d.location, d.headingOf, clock, d.flipHeading ?? false),
+      });
+    },
+    update() {
+      scheduler.tick();
+      const f = loop.frame(tracker.frame());
+      display.draw(f.hud);
+      return f;
+    },
+    select: () => loop.select(),
+    stop() {
+      tracker.stop();
+      session.stop();
+    },
+  };
+}

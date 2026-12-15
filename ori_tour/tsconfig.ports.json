@@ -1,0 +1,11 @@
+{
+  "//": "Device ports (ports/glasses, ports/lens) compile like the core: NO DOM and NO Node types. A Lens Studio script has neither. The Lens component (ports/lens/component) has its own tsconfig with stand-in Lens globals.",
+  "extends": "./tsconfig.base.json",
+  "compilerOptions": {
+    "lib": ["ES2023"],
+    "types": [],
+    "noEmit": true
+  },
+  "include": ["src/core", "ports"],
+  "exclude": ["ports/lens/component"]
+}

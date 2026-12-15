@@ -1,0 +1,370 @@
+// The Snap Specs port (ports/lens), run headless on a fake pair of Specs
+// (test/fakespecs.ts): the Falls Park package moved into a parking lot, the
+// wearer walking it with GPS and compass error, Lens Studio's centimetres and
+// its own turned-and-shifted world, World Query hits, AnchorModule anchors and
+// Custom Locations. This is acceptance test 2 of docs/PORTING.md for the Specs
+// port, as far as it can be run without a pair: the same tour logic, through
+// the port's adapters, gives the same stops, narration and figures.
+
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { test } from "node:test";
+
+import { distance } from "../src/core/geo.ts";
+import { relocate } from "../src/core/relocate.ts";
+import { compose, groundDist, toRad, vec, yawQuat, type Pose, type Vec3 } from "../src/core/space.ts";
+import { figurePosition, targetBearing } from "../src/core/tour.ts";
+import { offset } from "../src/core/geo.ts";
+import { isLevel } from "../src/core/anchoring.ts";
+import type { Tour, TourMap } from "../src/core/types.ts";
+import { createSpecsTour, lensPlacement, type SpecsTour } from "../ports/lens/runtime.ts";
+import { FrameScheduler, seededStorage, lensStorage } from "../ports/lens/platform.ts";
+import { customHandle, customSeeds, parseCustomHandle, validateSites } from "../ports/lens/sites.ts";
+import { surfaceQuat, CM_PER_M } from "../ports/lens/convert.ts";
+import { arrowChar } from "../ports/lens/display.ts";
+import { FakeCloud, FakeSpecs, world } from "./fakespecs.ts";
+import { ORIGIN } from "./fakeworld.ts";
+import { PKG, ROOT, readJson } from "./helpers.ts";
+
+const BASE = "content/falls-park/";
+
+/** The real package, moved into a parking lot around ORIGIN, as the files a Lens would bundle. */
+function lotFiles(extra: Record<string, string> = {}): { files: Map<string, string>; tour: Tour } {
+  const raw = readJson<Tour>(join(PKG, "tour.json"));
+  const map = readJson<TourMap>(join(PKG, "map.json"));
+  const { tour, map: lotMap } = relocate(raw, ORIGIN, { facingDeg: 0 });
+  void map;
+  const files = new Map<string, string>([
+    [`${BASE}tour.json`, JSON.stringify(tour)],
+    [`${BASE}map.json`, JSON.stringify(lotMap)],
+  ]);
+  for (const s of tour.stops)
+    if (s.narration.cues) files.set(BASE + s.narration.cues, readFileSync(join(PKG, s.narration.cues), "utf8"));
+  for (const [k, v] of Object.entries(extra)) files.set(k, v);
+  return { files, tour };
+}
+
+/** Track lengths from the cue files, so the fake plays each narration as long as the real one. */
+function trackSeconds(tour: Tour, files: Map<string, string>): Record<string, number> {
+  const out: Record<string, number> = {};
+  for (const s of tour.stops) {
+    if (!s.narration.audio || !s.narration.cues) continue;
+    const cues = JSON.parse(files.get(BASE + s.narration.cues) ?? "[]") as { end: number }[];
+    out[`track:${BASE}${s.narration.audio}`] = (cues.at(-1)?.end ?? 10) + 0.5;
+  }
+  return out;
+}
+
+async function boot(specs: FakeSpecs, files: Map<string, string>, tour: Tour): Promise<SpecsTour> {
+  const tracks = new Map<string, unknown>();
+  for (const s of tour.stops)
+    if (s.narration.audio) tracks.set(BASE + s.narration.audio, `track:${BASE}${s.narration.audio}`);
+  const rt = await createSpecsTour({
+    nowMs: specs.nowMs,
+    base: BASE,
+    files,
+    tracks,
+    camera: specs.camera,
+    location: specs.location,
+    headingOf: specs.headingOf,
+    hits: specs.hits,
+    anchors: specs.anchors,
+    locations: specs.locations,
+    store: specs.store,
+    panel: specs.panel,
+    audio: specs.audio,
+  });
+  await rt.start();
+  return rt;
+}
+
+interface Run {
+  specs: FakeSpecs;
+  rt: SpecsTour;
+  events: string[];
+  captions: Set<string>;
+  /** real-world positions each figure was drawn at, by figure id */
+  drawn: Map<string, Vec3[]>;
+}
+
+/** One Lens frame. Frames are separate turns of the event loop on a device, so promises settle between them. */
+async function frame(r: Run, ms = 100): Promise<void> {
+  await new Promise((resolve) => setImmediate(resolve));
+  r.specs.advance(ms);
+  const f = r.rt.update();
+  if (r.specs.panel.caption.text) r.captions.add(r.specs.panel.caption.text);
+  for (const fig of f.figures.stage.figures) {
+    if (!fig.visible) continue;
+    const list = r.drawn.get(fig.id) ?? [];
+    list.push(r.specs.inWorld(fig.pose));
+    r.drawn.set(fig.id, list);
+  }
+}
+
+/** Walk in a straight line at 1.3 m/s, looking where you go. */
+async function walk(r: Run, to: Vec3): Promise<void> {
+  const from = vec(r.specs.head.position.x, 0, r.specs.head.position.z);
+  const d = groundDist(from, to);
+  const steps = Math.max(1, Math.ceil(d / 0.13));
+  for (let i = 1; i <= steps; i++) {
+    const k = i / steps;
+    const at = vec(from.x + (to.x - from.x) * k, 0, from.z + (to.z - from.z) * k);
+    r.specs.stand(at, vec(to.x + (to.x - from.x), 0, to.z + (to.z - from.z)));
+    await frame(r);
+  }
+}
+
+/** Stand still at a stop facing its landmark until its narration is over (or maxS). */
+async function visit(r: Run, stopId: string, maxS = 120): Promise<void> {
+  const stop = r.rt.session.tour.stops.find((s) => s.id === stopId)!;
+  const at = world(stop.position);
+  await walk(r, at);
+  const b = toRad(targetBearing(stop));
+  const facing = vec(at.x + Math.sin(b) * 10, 0, at.z - Math.cos(b) * 10);
+  r.specs.stand(at, facing);
+  for (let i = 0; i < maxS * 10; i++) {
+    await frame(r);
+    if (r.rt.session.engine.state.visited.has(stopId)) break;
+  }
+  // a few more seconds standing there, looking at the figure if it has one
+  for (let i = 0; i < 30; i++) await frame(r);
+}
+
+async function start(
+  o: ConstructorParameters<typeof FakeSpecs>[1] = {},
+  extra: Record<string, string> = {},
+  cloud?: FakeCloud,
+): Promise<Run> {
+  const { files, tour } = lotFiles(extra);
+  const specs = new FakeSpecs(cloud, { trackSeconds: trackSeconds(tour, files), ...o });
+  specs.stand(vec(0, 0, 0), vec(0, 0, -10));
+  const rt = await boot(specs, files, tour);
+  const r: Run = { specs, rt, events: [], captions: new Set(), drawn: new Map() };
+  rt.session.observe({ event: (e) => r.events.push(`${e.type}${"stop" in e && e.stop ? `:${e.stop.id}` : ""}`) });
+  for (let i = 0; i < 30; i++) await frame(r);
+  return r;
+}
+
+/** Where the package says a stop's figure stands, in the real world. */
+function intended(r: Run, stopId: string): Vec3 {
+  const stop = r.rt.session.tour.stops.find((s) => s.id === stopId)!;
+  return world(figurePosition(stop, stop.figure!));
+}
+
+const spread = (pts: Vec3[]): number => {
+  const a = pts[0]!;
+  return Math.max(...pts.map((p) => groundDist(p, a)));
+};
+
+test("the whole tour plays on the fake Specs: every stop in order, narrated, captioned, done", async () => {
+  const r = await start();
+  for (const s of r.rt.session.tour.stops) await visit(r, s.id);
+  const order = r.rt.session.tour.stops.map((s) => s.id);
+  assert.deepEqual(
+    r.events.filter((e) => e.startsWith("narrate")),
+    order.map((id) => `narrate:${id}`),
+  );
+  assert.ok(r.events.includes("tour-done"), `no tour-done in ${r.events.join(", ")}`);
+  // each stop's real track played through the AudioComponent
+  assert.equal(r.specs.played.length, order.length);
+  // captions came from the cue files, not just the first sentence
+  const cueLines = r.rt.session.tour.stops.flatMap((s) =>
+    (JSON.parse(readFileSync(join(ROOT, s.narration.cues!), "utf8")) as { text: string }[]).map((c) => c.text),
+  );
+  const seen = cueLines.filter((l) => r.captions.has(l)).length;
+  assert.ok(seen >= cueLines.length * 0.8, `only ${seen} of ${cueLines.length} cue lines reached the panel`);
+});
+
+test("on the fake Specs each stop's figure goes down near its spot with no tap, and stays put", async () => {
+  const r = await start();
+  for (const s of r.rt.session.tour.stops) await visit(r, s.id);
+  const withFigure = r.rt.session.tour.stops.filter((s) => s.figure);
+  assert.ok(withFigure.length >= 2);
+  for (const s of withFigure) {
+    const pts = r.drawn.get(`stop:${s.id}`);
+    assert.ok(pts && pts.length > 10, `${s.id}: figure never drawn`);
+    // near: GPS 2 m east and compass 3 degrees out, on a parking-lot scale
+    const off = groundDist(pts[0]!, intended(r, s.id));
+    assert.ok(off < 4, `${s.id}: ${off.toFixed(2)} m from its spot`);
+    // put: once down it does not move in the real world, though the wearer walked
+    assert.ok(spread(pts) < 0.01, `${s.id}: moved ${spread(pts).toFixed(3)} m while drawn`);
+    // on the ground (ground is y = 0)
+    assert.ok(Math.abs(pts[0]!.y) < 0.05, `${s.id}: ${pts[0]!.y.toFixed(2)} m off the ground`);
+  }
+  // the Dakota stop has no figure until the Dakota THPOs advise
+  assert.equal(r.drawn.get("stop:dakota"), undefined);
+});
+
+test("a Custom Location puts the figure on THE spot, whatever GPS and the compass say", async () => {
+  // a scan of the falls stop, made on some earlier day, its origin turned and away from the stop
+  const probe = lotFiles().tour;
+  const falls = probe.stops.find((s) => s.id === "falls")!;
+  const spot = world(offset(falls.position, 3, 90));
+  const origin: Pose = { position: spot, orientation: yawQuat(0.7) };
+  const site = { locationId: "FALLSTEST01", at: vec(1.5, 0, -2), yawDeg: 40 };
+  const sites = JSON.stringify({ sites: { falls: site } });
+  const r = await start(
+    { scans: { FALLSTEST01: origin }, gpsErrEastM: 7, compassErrDeg: 14, accuracyM: 8 },
+    { "config/specs-sites.json": sites },
+  );
+  await visit(r, "falls");
+  const pts = r.drawn.get("stop:falls");
+  assert.ok(pts && pts.length > 10, "figure never drawn");
+  const want = compose(origin, { position: site.at, orientation: yawQuat(toRad(site.yawDeg)) }).position;
+  assert.ok(groundDist(pts[0]!, want) < 0.01, `${groundDist(pts[0]!, want).toFixed(3)} m from the scanned spot`);
+  assert.ok(spread(pts) < 0.01);
+});
+
+test("no scan found in time: the figure falls back to GPS and compass, as on a phone", async () => {
+  const probe = lotFiles().tour;
+  const falls = probe.stops.find((s) => s.id === "falls")!;
+  // the scan exists but the wearer never gets close enough for the glasses to recognise it
+  const far: Pose = { position: world(offset(falls.position, 200, 0)), orientation: yawQuat(0) };
+  const sites = JSON.stringify({
+    sites: { falls: { locationId: "FALLSTEST01", at: { x: 0, y: 0, z: 0 }, yawDeg: 0 } },
+  });
+  const r = await start({ scans: { FALLSTEST01: far }, findRangeM: 5 }, { "config/specs-sites.json": sites });
+  await visit(r, "falls", 150);
+  const pts = r.drawn.get("stop:falls");
+  assert.ok(pts && pts.length > 0, "figure never drawn after the scan was not found");
+  assert.ok(groundDist(pts[0]!, intended(r, "falls")) < 4);
+});
+
+test("a saved anchor brings the figure back to the same spot after the Lens restarts", async () => {
+  const cloud = new FakeCloud();
+  const a = await start({}, {}, cloud);
+  await visit(a, "falls");
+  const first = a.drawn.get("stop:falls")?.[0];
+  assert.ok(first, "first visit: no figure");
+  assert.ok(
+    [...cloud.store.keys()].some((k) => k.endsWith(":falls")),
+    "no anchor handle stored",
+  );
+  a.rt.stop();
+
+  // a new day, a new Lens session: tracking starts somewhere else entirely, GPS is worse
+  const b = await start(
+    { lensFromWorld: { position: vec(-20, 0.3, 11), orientation: yawQuat(-2.2) }, gpsErrEastM: -6 },
+    {},
+    cloud,
+  );
+  await visit(b, "falls");
+  const again = b.drawn.get("stop:falls")?.[0];
+  assert.ok(again, "second visit: no figure");
+  assert.ok(groundDist(first, again) < 0.01, `came back ${groundDist(first, again).toFixed(3)} m away`);
+});
+
+test("without the anchor module the figure is still placed, held by tracking alone", async () => {
+  const r = await start({ noAnchors: true });
+  await visit(r, "falls");
+  const pts = r.drawn.get("stop:falls");
+  assert.ok(pts && pts.length > 10);
+  assert.ok(spread(pts) < 0.01);
+});
+
+test("the wearer's panel: guide words while walking, only the caption while the scene is up", async () => {
+  const r = await start();
+  await frame(r);
+  assert.match(r.specs.panel.title.text, /Stop 1/);
+  assert.ok(r.specs.panel.shown);
+  // stand at stop 1 facing the falls: the scene comes up, the panel keeps to the caption
+  const seen: { title: string; caption: string; showing: boolean }[] = [];
+  const stop = r.rt.session.tour.stops[0]!;
+  const at = world(stop.position);
+  await walk(r, at);
+  const b = toRad(targetBearing(stop));
+  r.specs.stand(at, vec(at.x + Math.sin(b) * 10, 0, at.z - Math.cos(b) * 10));
+  for (let i = 0; i < 200; i++) {
+    await frame(r);
+    const p = r.specs.panel;
+    seen.push({
+      title: p.title.on ? p.title.text : "",
+      caption: p.caption.on ? p.caption.text : "",
+      showing: r.rt.session.engine.state.showing != null,
+    });
+  }
+  const during = seen.filter((x) => x.showing);
+  assert.ok(during.length > 20, "the scene never came up");
+  // the figure's prompt may speak while it is being placed; otherwise no guide line over the scene
+  assert.ok(during.filter((x) => x.title === "").length > during.length / 2);
+  assert.ok(
+    during.some((x) => x.caption !== ""),
+    "no caption while the narration played",
+  );
+});
+
+test("units and conventions at the Lens boundary", () => {
+  assert.equal(CM_PER_M, 100);
+  const p = lensPlacement({ position: vec(1, 2, -3), orientation: yawQuat(0.5) });
+  assert.deepEqual(p.position, { x: 100, y: 200, z: -300 });
+  // a hit on level ground is level by the core's rule, whatever the yaw; a wall is not
+  for (const yaw of [0, 1, -2.5]) {
+    assert.ok(isLevel({ position: vec(0, 0, 0), orientation: surfaceQuat(vec(0, 1, 0), yaw) }));
+    assert.ok(!isLevel({ position: vec(0, 0, 0), orientation: surfaceQuat(vec(1, 0, 0), yaw) }));
+  }
+  assert.ok(isLevel({ position: vec(0, 0, 0), orientation: surfaceQuat(vec(0.1, 1, 0.05), 0.3) }));
+  assert.equal(arrowChar(null), "");
+  assert.equal(arrowChar(0), "↑");
+  assert.equal(arrowChar(88), "→");
+  assert.equal(arrowChar(-90), "←");
+});
+
+test("the frame scheduler runs jobs on time and never in a burst", () => {
+  let now = 0;
+  const s = new FrameScheduler({ now: () => now });
+  let n = 0;
+  const off = s.every(250, () => n++);
+  now = 240;
+  s.tick();
+  assert.equal(n, 0);
+  now = 250;
+  s.tick();
+  assert.equal(n, 1);
+  now = 5000; // the Lens stalled
+  s.tick();
+  assert.equal(n, 2);
+  off();
+  now = 6000;
+  s.tick();
+  assert.equal(n, 2);
+});
+
+test("Custom Location handles and seeds: round trip, validation, and seeds under stored values", () => {
+  const site = { locationId: "ZDB3WPGEL6BA", at: vec(1.25, 0, -3.5), yawDeg: 90 };
+  assert.deepEqual(parseCustomHandle(customHandle(site)), site);
+  assert.equal(parseCustomHandle("anchor:abc"), null);
+  const seeds = customSeeds("ori-figure-anchor:falls-park", { falls: site });
+  const data = new Map<string, string>();
+  const base = lensStorage({
+    getString: (k) => data.get(k) ?? "",
+    putString: (k, v) => void data.set(k, v),
+    has: (k) => data.has(k),
+    remove: (k) => void data.delete(k),
+  });
+  const st = seededStorage(base, seeds);
+  assert.equal(st.get("ori-figure-anchor:falls-park:falls"), customHandle(site));
+  st.remove("ori-figure-anchor:falls-park:falls"); // a failed restore forgets: the seed is still there next visit
+  assert.equal(st.get("ori-figure-anchor:falls-park:falls"), customHandle(site));
+  st.set("ori-figure-anchor:falls-park:mill", "anchor:x");
+  assert.equal(st.get("ori-figure-anchor:falls-park:mill"), "anchor:x");
+  assert.equal(st.get("nothing"), null);
+  assert.deepEqual(validateSites({ sites: { falls: site } }, ["falls", "mill"]), []);
+  assert.equal(validateSites({ sites: { nowhere: { locationId: "x" } } }, ["falls"]).length, 4);
+});
+
+test("the committed specs-sites.json is valid and honest about what has been scanned", () => {
+  const raw = readJson<{ sites: Record<string, unknown>; note: string }>(join(ROOT, "config", "specs-sites.json"));
+  const tour = readJson<Tour>(join(PKG, "tour.json"));
+  assert.deepEqual(
+    validateSites(
+      raw,
+      tour.stops.map((s) => s.id),
+    ),
+    [],
+  );
+  // nobody has scanned Falls Park with a pair of Specs yet: no invented Location IDs
+  assert.deepEqual(raw.sites, {});
+  assert.match(raw.note, /not scanned/i);
+  void distance;
+});
