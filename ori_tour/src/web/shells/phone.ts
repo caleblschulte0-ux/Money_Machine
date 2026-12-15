@@ -109,7 +109,7 @@ export class PhoneDisplay implements Display {
     this.toastTimer = setTimeout(() => (t.hidden = true), 4000);
   }
 
-  private showSources(): void {
+  showSources(): void {
     const session = this.session;
     if (!session) return;
     const st = session.engine.state;

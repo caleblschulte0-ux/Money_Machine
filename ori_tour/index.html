@@ -19,6 +19,9 @@
 
     <header id="top">
       <div id="tourTitle" class="title">Open Range tour</div>
+      <div id="demoBanner" class="demo-banner" hidden>
+        Demo · a simulated walk through the park, with the real narration
+      </div>
       <div class="chips">
         <span id="chipGps" class="chip warn">Finding GPS…</span>
         <span id="chipHead" class="chip warn">No compass</span>
@@ -48,6 +51,13 @@
         <button id="btnMute" class="ghost">Sound on</button>
         <button id="btnSources" class="ghost">Sources</button>
         <button id="btnRecenter" class="ghost" hidden>Re-centre here</button>
+      </div>
+      <div id="meetingBar" class="buttons meeting-bar" hidden>
+        <button id="mtFigure" hidden>Put the figure on this table</button>
+        <button id="mtAhead" class="ghost">Skip ahead</button>
+        <button id="mtMute" class="ghost">Sound on</button>
+        <button id="mtSources" class="ghost">Sources</button>
+        <button id="mtRestart" class="ghost">Start over</button>
       </div>
       <div id="simPanel" class="panel" hidden>
         <div class="panel-title">Simulator · tap the map to stand somewhere</div>
@@ -87,16 +97,75 @@
         <p id="introSub" class="muted"></p>
         <p id="introLength"></p>
         <ol id="introStops"></ol>
+        <button id="btnMeeting">Watch the tour from here</button>
+        <p class="muted small-print">
+          A few minutes, no walking: the tour plays itself along the real route, with the narration. Sound on.
+        </p>
         <p class="how">
           Walk to each stop. When you get there, stand still and face the landmark: a short scene appears and the story
-          plays. While you walk it's audio only. Stay on the paths and away from the water.
+          plays. While you walk it's audio only.
         </p>
+        <p class="safety">
+          Stay on the paved paths and watch your footing. Look up from the screen while you walk, and keep back from the
+          water's edge.
+        </p>
+        <p class="muted small-print privacy">
+          Private: the tour keeps no name, location history or device id. It counts visits anonymously.
+        </p>
+        <p id="introClosed" class="closed" hidden></p>
         <p id="introStatus" class="status"></p>
-        <button id="btnLive">Start at the park</button>
-        <button id="btnHere">Test it where you are</button>
-        <p class="muted small-print">Moves the stops around you, a parking lot apart, so you can walk them anywhere.</p>
-        <button id="btnSim" class="ghost">Simulator (no walking)</button>
-        <a class="ar-link" href="ar.html">Put a mammoth or a settler in one spot (AR test)</a>
+        <button id="btnLive" class="ghost">Start at the park</button>
+        <button id="btnHere" class="ghost">Test it where you are</button>
+        <p class="muted small-print" id="hereHint">
+          Moves the stops around you, a parking lot apart, so you can walk them anywhere.
+        </p>
+        <button id="btnSim" class="ghost">Simulator (tap the map to stand)</button>
+        <div class="links">
+          <a class="ar-link" href="ar.html">Put a mammoth or a settler in one spot (AR)</a>
+          <a class="ar-link" href="script.html">Read or print the full script</a>
+        </div>
+        <div id="introStats" class="stats" hidden></div>
+      </div>
+    </div>
+
+    <div id="endCard" class="modal" hidden>
+      <div class="modal-card intro end">
+        <div class="brand">OPEN RANGE <span>INTERACTIVE</span></div>
+        <h1 id="endTitle">That's the tour</h1>
+        <p id="endSummary" class="muted"></p>
+        <div id="endMeeting" hidden>
+          <p>
+            At the park it runs on visitors' own phones. Walk to a stop, stand still and face the landmark, and the
+            scene and the story come up. Between stops it's audio only, so eyes stay up.
+          </p>
+          <button id="endFigure" hidden>Put the figure on this table</button>
+          <button id="endAgain" class="ghost">Watch it again</button>
+          <a class="ar-link" href="script.html">Read or print the full script</a>
+        </div>
+        <div id="endRate" hidden>
+          <p>How was it?</p>
+          <div class="stars" id="endStars">
+            <button class="ghost" data-stars="1" aria-label="1 star">★</button>
+            <button class="ghost" data-stars="2" aria-label="2 stars">★</button>
+            <button class="ghost" data-stars="3" aria-label="3 stars">★</button>
+            <button class="ghost" data-stars="4" aria-label="4 stars">★</button>
+            <button class="ghost" data-stars="5" aria-label="5 stars">★</button>
+          </div>
+          <p>Would you recommend it to a friend?</p>
+          <div class="row yesno">
+            <button class="ghost" id="endYes">Yes</button>
+            <button class="ghost" id="endNo">No</button>
+          </div>
+          <label class="fb"
+            >What did you think? (optional)<textarea id="fbText" rows="3" maxlength="600"></textarea>
+          </label>
+          <label class="fb">Where are you visiting from? (optional)<input id="fbFrom" maxlength="80" /></label>
+          <label class="fb tick"><input type="checkbox" id="fbQuote" /> OK to quote me (first name and hometown)</label>
+          <button id="fbSend">Send</button>
+          <p id="fbThanks" class="muted" hidden>Thank you.</p>
+          <p class="muted small-print">Anonymous: no name, location or device id is kept, only what you type here.</p>
+        </div>
+        <button id="endClose" class="ghost">Close</button>
       </div>
     </div>
 

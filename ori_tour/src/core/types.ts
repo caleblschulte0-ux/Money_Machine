@@ -34,6 +34,13 @@ export interface Narration {
   text_sha?: string;
   /** Review status, said plainly. Never empty. */
   review: string;
+  /**
+   * Why no visitor may hear these words yet, said plainly, or absent. A held
+   * narration is never played on any device: the scene shows with this
+   * sentence as its caption for HELD_SHOW_MS, then the stop completes. The
+   * Dakota stop is held until Dakota tribal historic preservation offices advise.
+   */
+  held?: string;
 }
 
 export interface CaptionCue {
@@ -66,6 +73,8 @@ export interface Scene {
   layers?: SceneLayer[];
   /** What is missing and why, shown on the scene until it is resolved. */
   placeholder?: string;
+  /** What the art is, said on the scene when it is not a photograph (e.g. "Illustration by ORI"). */
+  art_note?: string;
 }
 
 export interface Source {

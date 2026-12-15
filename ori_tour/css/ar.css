@@ -227,3 +227,23 @@ body.flat #xrOverlay {
 #xrOverlay .controls .picker {
   flex-basis: 100%;
 }
+
+/* front door: the meeting demo first */
+.cta {
+  display: block;
+  text-align: center;
+  font-weight: 700;
+  font-size: 17px;
+  color: #16130d;
+  background: var(--accent);
+  border-radius: 12px;
+  padding: 14px 16px;
+  text-decoration: none;
+}
+.small {
+  font-size: 13px;
+  margin: 6px 0 14px;
+}
+.testing {
+  margin-top: 14px;
+}

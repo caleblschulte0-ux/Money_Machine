@@ -26,6 +26,7 @@ import type { Display } from "../core/ports.ts";
 import { relocate } from "../core/relocate.ts";
 import { SceneCards } from "../core/scenecard.ts";
 import { TourSession } from "../core/session.ts";
+import type { ArResult, PilotLog } from "../core/pilot.ts";
 import { loadTour } from "../core/tour.ts";
 import { TestPoints } from "../core/testpoints.ts";
 import { siteAt, stopFigureId, TourFigures, tourSites, type TourFiguresView } from "../core/tourfigures.ts";
@@ -38,6 +39,9 @@ import { attachSplatRenderer, useSplats } from "./splat3d.ts";
 import { DepthOcclusion, lookOptions, SceneLight, setUpRenderer, shadowCatcher } from "./look.ts";
 import { browserStorage, fetchAssets, intervalScheduler, wallClock } from "./platform.ts";
 import { initLaunch } from "./launch.ts";
+import { platform, registerOffline } from "./offline.ts";
+import { loadLive } from "./liveweb.ts";
+import { makePilot } from "./pilotweb.ts";
 import { openQuickLook, quickLookAvailable, usdzFor } from "./quicklook.ts";
 import { AccelerometerSource, CompassSource, GeolocationSource, settleFix } from "./sensors.ts";
 import { WebXRTracker, webxrArAvailable } from "./xr.ts";
@@ -46,6 +50,15 @@ const params = new URLSearchParams(location.search);
 const TOUR_ID = (params.get("tour") ?? "falls-park").replace(/[^\w-]/g, "");
 const BASE = `content/${TOUR_ID}/`;
 const storage = browserStorage();
+
+// Anonymous pilot counts (src/core/pilot.ts), keyed by the package's own tour id.
+let pilotP: Promise<PilotLog | null> | null = null;
+const pilot = (): Promise<PilotLog | null> =>
+  (pilotP ??= fetchAssets
+    .json(BASE + "tour.json")
+    .then((t) => makePilot((t as { id: string }).id))
+    .catch(() => null));
+const countAr = (r: ArResult): void => void pilot().then((p) => p?.ar(r));
 const LOOK = lookOptions(params);
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string): T => {
@@ -179,13 +192,15 @@ class Fps {
 
 // ---- pickers and the turning preview ----
 
-let selected = FIGURES[0]!.id;
+// ?figure=<id> opens with that figure picked (the meeting demo links here); test-only figures need ?tests=1
+const SHOWN = FIGURES.filter((f) => params.get("tests") === "1" || !/\btest\b/i.test(f.name));
+let selected = (SHOWN.find((f) => f.id === params.get("figure")) ?? SHOWN[0] ?? FIGURES[0]!).id;
 let pickHandler: ((id: string) => void) | null = null;
 
 function renderPickers(onPick: (id: string) => void): void {
   for (const root of [$("picker"), $("xrPicker")]) {
     root.innerHTML = "";
-    for (const f of FIGURES) {
+    for (const f of SHOWN) {
       const b = document.createElement("button");
       b.textContent = f.name[0]!.toUpperCase() + f.name.slice(1);
       b.dataset.id = f.id;
@@ -404,6 +419,7 @@ async function startTest(): Promise<void> {
     let figures: TourFigures | null = null;
     let fv: TourFiguresView | null = null;
     let viewerPos: THREE.Vector3 | null = null;
+    let counted = false;
     const tracker = await startXr(
       look.scene,
       (f) => {
@@ -418,6 +434,10 @@ async function startTest(): Promise<void> {
           at: fix ? siteAt(points.sites(), fix.pos) : null,
         });
         showReticle(ret, fv.stage, fv.mode === "tap" || fv.mode === "none" || fv.stage.canPlace);
+        if (!counted && fv.stage.figures.length) {
+          counted = true;
+          countAr("anchored");
+        }
         look.light.placeSun(fv.northYaw, fix?.pos ?? null, Date.now());
         layer.draw(fv.stage.figures);
         const shown = noteText && noteText.until > performance.now() ? noteText.text : null;
@@ -521,6 +541,11 @@ async function startTour(where: "here" | "park", ar: boolean): Promise<void> {
   } catch (e) {
     return backToIntro(`The tour package did not load (${e instanceof Error ? e.message : String(e)}).`);
   }
+  // the same-day switch: a closed tour does not start at the park; closed stops are passed over
+  const live = await loadLive(BASE, tour);
+  if (where === "park" && !live.open) return backToIntro(live.message ?? "The tour is closed today.");
+  const counts = await pilot();
+  counts?.started(where === "park" ? "park" : "here");
   if (where === "here") {
     setPrompt("Finding where you are. Stand still for a few seconds.");
     let facing: number | null = null;
@@ -543,8 +568,9 @@ async function startTour(where: "here" | "park", ar: boolean): Promise<void> {
   const session = new TourSession(
     tour,
     { clock: wallClock, scheduler: intervalScheduler, audio, display },
-    { hasMap: false },
+    { hasMap: false, closed: new Set(live.closed.keys()) },
   );
+  if (counts) session.observe(counts.observer());
   await session.start({ location: new GeolocationSource(), heading: compass, motion: new AccelerometerSource() });
   $("skip").onclick = () => session.skip();
   $("calib").onclick = () => session.calibrate();
@@ -574,7 +600,10 @@ async function startTour(where: "here" | "park", ar: boolean): Promise<void> {
       $("quicklook").hidden = !url;
       if (info && url) {
         $("quicklook").textContent = `See the ${info.name} here`;
-        $("quicklook").onclick = () => openQuickLook(url);
+        $("quicklook").onclick = () => {
+          countAr("quicklook");
+          openQuickLook(url);
+        };
       }
       setPrompt(display.view?.guide.title ?? null);
       $("readout").textContent = tourReadout(session, null, null);
@@ -593,6 +622,7 @@ async function startTour(where: "here" | "park", ar: boolean): Promise<void> {
     const ret = reticle(look.scene);
     const cardLayer = new CardLayer(look.scene);
     const cards = new SceneCards();
+    let counted = false;
     let figures: TourFigures | null = null;
     let fv: TourFiguresView | null = null;
     const tracker = await startXr(
@@ -608,6 +638,10 @@ async function startTour(where: "here" | "park", ar: boolean): Promise<void> {
           at: st.atStop,
         });
         showReticle(ret, fv.stage, fv.mode === "tap");
+        if (!counted && fv.stage.figures.length) {
+          counted = true;
+          countAr("anchored");
+        }
         look.light.placeSun(fv.northYaw, st.pos, Date.now());
         layer.draw(fv.stage.figures);
         // the stop's scene stands in the world beside the landmark, like the figure
@@ -715,6 +749,7 @@ function tourReadout(session: TourSession, fv: TourFiguresView | null, figures: 
 // ---- boot: pick the route for this phone ----
 
 async function main(): Promise<void> {
+  registerOffline({ off: params.get("offline") === "off", idle: () => !$("intro").hidden });
   renderPickers((id) => {
     selected = id;
     markPicked();
@@ -770,9 +805,12 @@ async function main(): Promise<void> {
     // prepare ahead of the tap: Quick Look has to open inside the tap itself
     const urls = new Map<string, string>();
     await Promise.all(FIGURES.map(async (f) => urls.set(f.id, (await usdzFor(f)).url)));
-    goFree.textContent = "Spawn it here (Apple AR view)";
+    goFree.textContent = "See it here in AR (Apple's AR view)";
     goFree.disabled = false;
-    goFree.onclick = () => openQuickLook(urls.get(selected)!);
+    goFree.onclick = () => {
+      countAr("quicklook");
+      openQuickLook(urls.get(selected)!);
+    };
     if (launch?.launchRequired) {
       const full = $<HTMLButtonElement>("goLaunch");
       full.hidden = false;
@@ -784,6 +822,7 @@ async function main(): Promise<void> {
     }
   } else {
     goFree.textContent = "AR not available here";
+    if (platform() !== "other") countAr("fell-back");
     route.textContent =
       "Open this page on an Android phone in Chrome (with Google Play Services for AR) or on an iPhone in Safari.";
   }

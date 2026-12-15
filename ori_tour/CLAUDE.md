@@ -13,12 +13,22 @@ runs the build. This folder is the tour player and its content package.
   research is thin the stop says so in `todo` and the narration says it is
   still being researched. No invented people, scenes, quotes, visitors or
   installations, in words or in art.
-  - The falls geology narration is a **TODO with no verified source**. Do not
-    use the promo's "twelve thousand years ago" line until it is sourced.
+  - The falls geology narration (2026-12-15) is written ONLY from the park's
+    own markers, 'Legacy of Ice and Rock' (1997, hmdb 112817: glacier a mile
+    thick, ~14,000 years ago, meltwater cut the new course) and 'The Sioux
+    Quartzite' (1965, hmdb 124602: over a billion years old, river on this
+    course ~10,000 years). Still unreviewed by a geologist. The promo's
+    "twelve thousand years ago" line stays unsourced and unused.
+  - The mill narration is from the marker 'Hive of the Queen City' (hmdb
+    124190) and Explore the Falls.
   - The Dakota stop is a **draft pending advice from Dakota tribal historic
     preservation offices** (Flandreau Santee Sioux, Sisseton-Wahpeton). Its
     words, any image, and how the generated voice pronounces Oceti Sakowin
     all wait on that review. Scene art there only with Dakota guidance.
+    Its narration carries `narration.held`: a held narration is NEVER played
+    on any device (TourSession shows the scene with the reason as its caption
+    for `HELD_SHOW_MS`, then completes the stop), and script.html prints the
+    reason, not the draft. Remove `held` only on the THPOs' word.
   - Mill content waits on a Siouxland Heritage Museums check.
 - **The app never claims what is not built.** The promo video describes
   recognising what you look at, water-edge cutoff and group audio sync.
@@ -194,6 +204,50 @@ can; Meta Ray-Ban Display cannot).
   Locations, ARCore Geospatial/cloud anchors), not reachable from a phone web
   page.
 
+## The meeting demo and the pilot pieces (2026-12-15)
+
+The app is what Caleb hands a Parks or tourism official, so it must work
+first try away from the park.
+
+- **Meeting-room demo** (`src/web/meeting.ts`): "Watch the tour from here" on
+  index.html (alone on screen with `?demo=meeting`; ar.html's top button links
+  there). The real engine on SimulatedSensors walks the mapped route at 12x
+  (audio only while moving), turns to each landmark, stands still, plays the
+  real narration. A banner says the walk is simulated. Presenter bar: Skip
+  ahead (skips the walk, or the story if one is playing), Sound, Sources,
+  Start over, and "Put the <figure> on this table" at a figure stop (iPhone:
+  the USDZ is prefetched as a blob at demo start so Quick Look opens inside
+  the tap, `src/web/qlink.ts`; elsewhere `ar.html?figure=<id>`). End card:
+  summary, figure, watch again, full script.
+- **Scene art**: a scene with `layers` draws the picture in the top of the
+  window and its words (timeline or lines) over the lower part;
+  `scene.art_note` says what the art is ("Illustration by ORI, not a
+  photograph"). Falls and mill art are hand-written SVG in
+  `content/falls-park/scenes/` (the water animates inside the SVG). The
+  Dakota stop has none, by rule.
+- **Pilot counts** (`src/core/pilot.ts`, web side `src/web/pilotweb.ts`):
+  per-device tallies (opened by platform; started/reached/finished per mode,
+  only `park` is pilot data; ratings; recommend; figure results
+  anchored/quicklook/fell-back; park starts per sign code `?s=1..99`). Events
+  carry a random VISIT id made per tour start, held in memory only, never
+  stored. Optional visitor feedback (text, where from, "OK to quote me") is a
+  separate capped list. `config/pilot.json` `report_url` empty = nothing
+  leaves the phone; set it to a collector ORI controls before the pilot.
+  `index.html?stats=1` shows this phone's numbers and a CSV download.
+- **Same-day off switch** (`src/core/live.ts`, `content/<tour>/live.json`):
+  close the whole tour (park start disabled, message shown) or single stops
+  (the engine passes them over: `EngineOptions.closed`). sw.js always asks the
+  network for live.json first; it is not in offline.json's version. A broken
+  file is ignored; with no signal the last good switch is used.
+- **First-try updates**: when sw.js finishes caching a new version it posts
+  `ori-updated`; a page still on its first screen reloads (`src/web/offline.ts`,
+  both pages).
+- **script.html**: the whole tour on paper from tour.json (print button).
+- First screen: a safety line (paved paths, footing, look up, water's edge)
+  and a privacy line.
+- Not built yet: a collector for `report_url` (needs a free serverless account
+  in ORI's name), "placement held for the first 20 s" logging.
+
 ## Defaults in force (Caleb can overrule any of them)
 
 - **Scenes are 2.5D** where a stop has no figure: layered photos and
@@ -241,6 +295,8 @@ src/core/     TypeScript, platform-free. Compiled with NO DOM and NO Node types
   replay.ts     replay a recorded walk (ori.trace/1 or GPX) on a virtual clock
   synthwalk.ts  a SYNTHETIC walk from route geometry, for tests (labelled as such)
   text.ts       caption sentence rule (shared with tools/make_narration.py)
+  pilot.ts      anonymous pilot counts, ratings, feedback, CSV
+  live.ts       the same-day off switch (live.json)
   groupaudio.ts passing groups never talk over each other (patent Part A): predicts
                 where each group is and when it speaks, finds encounters within
                 interferenceM, plans the cheapest holds at flex points (a silent
@@ -289,7 +345,8 @@ camera on), `?hud=1` (sensor readout), `?sim=1` (tap the map to stand, slider
 to turn), `?autostart=sim&demo=1&speedup=8` (walks itself),
 `?replay=synthetic` or `?replay=<file in content/<tour>/traces/>`,
 `?record=1` ("Save the walk" downloads an ori.trace/1 file),
-`?display=glasses` (600x600), `?edit=1` (place stops on site, export
+`?display=glasses` (600x600), `?demo=meeting` (one-button meeting demo),
+`?stats=1` (pilot counts on this phone), `?s=<n>` (sign code), `?edit=1` (place stops on site, export
 tour.json), `?facing=off` (no compass: arrival + stillness shows the scene),
 `?offline=off`.
 

@@ -16,12 +16,9 @@ import { USDZExporter } from "three/addons/exporters/USDZExporter.js";
 
 import type { FigureInfo } from "../core/figures.ts";
 import { buildFigure } from "./figures3d.ts";
+import { prefetchUsdz } from "./qlink.ts";
 
-/** True on browsers that open AR Quick Look links (Safari and other browsers on iPhone and iPad). */
-export function quickLookAvailable(): boolean {
-  const a = document.createElement("a");
-  return a.relList.supports("ar");
-}
+export { openQuickLook, quickLookAvailable } from "./qlink.ts";
 
 /**
  * A blob URL for the figure's USDZ: the prepared file (assets/figures/*.usdz,
@@ -30,15 +27,10 @@ export function quickLookAvailable(): boolean {
  * server file type, which static hosts often get wrong for .usdz.
  */
 export async function usdzFor(info: FigureInfo): Promise<{ url: string; source: "model" | "stand-in" }> {
-  try {
-    const r = await fetch(info.file.usdz);
-    if (!r.ok) throw new Error(`${info.file.usdz}: HTTP ${r.status}`);
-    const bytes = await r.arrayBuffer();
-    return { url: URL.createObjectURL(new Blob([bytes], { type: "model/vnd.usdz+zip" })), source: "model" };
-  } catch (e) {
-    console.warn(`figure ${info.id}: USDZ failed, exporting the stand-in`, e);
-    return { url: await exportStandIn(info), source: "stand-in" };
-  }
+  const url = await prefetchUsdz(info.file.usdz);
+  if (url) return { url, source: "model" };
+  console.warn(`figure ${info.id}: USDZ failed, exporting the stand-in`);
+  return { url: await exportStandIn(info), source: "stand-in" };
 }
 
 async function exportStandIn(info: FigureInfo): Promise<string> {
@@ -55,14 +47,4 @@ async function exportStandIn(info: FigureInfo): Promise<string> {
     ar: { anchoring: { type: "plane" }, planeAnchoring: { alignment: "horizontal" } },
   });
   return URL.createObjectURL(new Blob([bytes], { type: "model/vnd.usdz+zip" }));
-}
-
-/** Open Quick Look at true scale. Must run inside a tap. */
-export function openQuickLook(url: string): void {
-  const a = document.createElement("a");
-  a.rel = "ar";
-  // Quick Look only follows an AR link that wraps an image
-  a.appendChild(document.createElement("img"));
-  a.href = `${url}#allowsContentScaling=0`;
-  a.click();
 }

@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 110 800 390" preserveAspectRatio="xMidYMid slice">
+  <!-- ORI illustration, not a photograph: water pouring over the ledges, animated. -->
+  <defs>
+    <linearGradient id="fall" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffffff" stop-opacity="0.95"/>
+      <stop offset="1" stop-color="#d9eef5" stop-opacity="0.85"/>
+    </linearGradient>
+    <pattern id="streaks" width="18" height="60" patternUnits="userSpaceOnUse">
+      <rect width="18" height="60" fill="none"/>
+      <rect x="3" y="0" width="2" height="26" fill="#9cc3d2" opacity="0.6"/>
+      <rect x="11" y="30" width="2" height="22" fill="#9cc3d2" opacity="0.5"/>
+      <animateTransform attributeName="patternTransform" type="translate" from="0 0" to="0 60" dur="1.1s" repeatCount="indefinite"/>
+    </pattern>
+  </defs>
+  <!-- curtains over tier 1 -->
+  <g>
+    <path d="M150 284 L300 288 L304 350 L146 352 Z" fill="url(#fall)"/>
+    <path d="M150 284 L300 288 L304 350 L146 352 Z" fill="url(#streaks)"/>
+    <path d="M420 288 L600 286 L606 352 L414 354 Z" fill="url(#fall)"/>
+    <path d="M420 288 L600 286 L606 352 L414 354 Z" fill="url(#streaks)"/>
+  </g>
+  <!-- curtains over tier 2 -->
+  <g>
+    <path d="M110 372 L330 372 L338 412 L102 414 Z" fill="url(#fall)"/>
+    <path d="M110 372 L330 372 L338 412 L102 414 Z" fill="url(#streaks)"/>
+    <path d="M400 372 L640 372 L648 412 L394 414 Z" fill="url(#fall)"/>
+    <path d="M400 372 L640 372 L648 412 L394 414 Z" fill="url(#streaks)"/>
+  </g>
+  <!-- foam where it lands -->
+  <g fill="#ffffff">
+    <ellipse cx="225" cy="352" rx="95" ry="9" opacity="0.9"/>
+    <ellipse cx="512" cy="354" rx="110" ry="9" opacity="0.9"/>
+    <ellipse cx="220" cy="416" rx="140" ry="12" opacity="0.85">
+      <animate attributeName="rx" values="140;150;140" dur="2.4s" repeatCount="indefinite"/>
+    </ellipse>
+    <ellipse cx="520" cy="418" rx="150" ry="12" opacity="0.85">
+      <animate attributeName="rx" values="150;138;150" dur="2.1s" repeatCount="indefinite"/>
+    </ellipse>
+    <ellipse cx="370" cy="440" rx="220" ry="7" opacity="0.35"/>
+    <ellipse cx="300" cy="462" rx="160" ry="5" opacity="0.25"/>
+  </g>
+</svg>

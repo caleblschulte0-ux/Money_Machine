@@ -1,0 +1,126 @@
+:root {
+  --accent: #b86e00;
+  --ink: #1a1a1a;
+  --subtle: #5d5a55;
+  --line: #ddd8cf;
+}
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  background: #faf8f4;
+  color: var(--ink);
+  font:
+    16px/1.5 Inter,
+    system-ui,
+    -apple-system,
+    "Segoe UI",
+    Roboto,
+    sans-serif;
+}
+#script {
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 28px 20px 60px;
+}
+.brand {
+  font-size: 11px;
+  letter-spacing: 0.22em;
+  font-weight: 800;
+  color: var(--accent);
+}
+.brand span {
+  color: var(--subtle);
+}
+h1 {
+  margin: 4px 0 2px;
+  font-size: 28px;
+}
+.sub {
+  color: var(--subtle);
+  margin: 0 0 10px;
+}
+.safety {
+  border-left: 3px solid #2e8b57;
+  padding-left: 10px;
+}
+.print {
+  font: inherit;
+  font-weight: 600;
+  border: 0;
+  border-radius: 8px;
+  padding: 8px 16px;
+  background: var(--accent);
+  color: #fff;
+}
+.stop {
+  border-top: 1px solid var(--line);
+  margin-top: 24px;
+  padding-top: 16px;
+  break-inside: avoid;
+}
+.kicker {
+  font-size: 12px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  font-weight: 700;
+  color: var(--accent);
+}
+h2 {
+  margin: 2px 0 6px;
+  font-size: 22px;
+}
+h3 {
+  font-size: 13px;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--subtle);
+  margin: 14px 0 4px;
+}
+.face {
+  color: var(--subtle);
+  margin: 0 0 8px;
+}
+.words {
+  font-size: 18px;
+  line-height: 1.6;
+}
+.held {
+  font-style: italic;
+}
+.review {
+  font-size: 12px;
+  color: var(--subtle);
+}
+ul {
+  padding-left: 18px;
+  margin: 0;
+}
+.sources {
+  font-size: 13px;
+}
+.url {
+  color: var(--subtle);
+  word-break: break-all;
+}
+footer {
+  margin-top: 32px;
+  font-size: 12px;
+  color: var(--subtle);
+}
+.loading {
+  color: var(--subtle);
+}
+@media print {
+  body {
+    background: #fff;
+    font-size: 12pt;
+  }
+  .print {
+    display: none;
+  }
+  #script {
+    padding: 0;
+  }
+}

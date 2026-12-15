@@ -55,7 +55,8 @@ export function guidance(engine: TourEngine, opts: { hasMap?: boolean } = {}): G
   if (!next) return { arrow: null, title: "Tour complete", detail: "Head back to the start when you're ready." };
   if (!st.pos)
     return { arrow: null, title: `Stop ${next.order}: ${next.name}`, detail: st.error ?? "Waiting for GPS…" };
-  if (st.atStop) {
+  // Standing at a stop already done (the path back passes it) guides on to the next one.
+  if (st.atStop && !st.visited.has(st.atStop.id)) {
     const s = st.atStop;
     const t = targetBearing(s);
     if (st.heading == null) {
