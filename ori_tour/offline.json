@@ -1,5 +1,5 @@
 {
- "version": "cf85d5ae4373",
+ "version": "09750bdf095a",
  "files": [
   "./",
   "ar.html",
@@ -24,6 +24,7 @@
   "dist/core/engine.js",
   "dist/core/figures.js",
   "dist/core/geo.js",
+  "dist/core/glassesloop.js",
   "dist/core/groupaudio.js",
   "dist/core/heading.js",
   "dist/core/ports.js",
@@ -47,8 +48,10 @@
   "dist/web/card3d.js",
   "dist/web/figures3d.js",
   "dist/web/fur3d.js",
+  "dist/web/glassesar.js",
   "dist/web/groups.js",
   "dist/web/hud.js",
+  "dist/web/hud3d.js",
   "dist/web/launch.js",
   "dist/web/look.js",
   "dist/web/map.js",
@@ -60,6 +63,7 @@
   "dist/web/shells/phone.js",
   "dist/web/splat3d.js",
   "dist/web/xr.js",
+  "glasses-ar.html",
   "groups.html",
   "index.html",
   "manifest.webmanifest",

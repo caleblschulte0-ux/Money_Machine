@@ -19,10 +19,10 @@
 // words only (the guide line, a caption), like the Ray-Ban glasses shell; the
 // scene card follows the engine's `showing`, which is already still-only.
 
-import type { TrackedFrame } from "../../src/core/ports.ts";
-import { SceneCards, type SceneCardView } from "../../src/core/scenecard.ts";
-import type { TourSession } from "../../src/core/session.ts";
-import type { TourFigures, TourFiguresView } from "../../src/core/tourfigures.ts";
+import type { TrackedFrame } from "./ports.ts";
+import { SceneCards, type SceneCardView } from "./scenecard.ts";
+import type { TourSession } from "./session.ts";
+import type { TourFigures, TourFiguresView } from "./tourfigures.ts";
 
 /** The words on the wearer's panel. */
 export interface HudText {

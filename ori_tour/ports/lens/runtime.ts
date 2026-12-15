@@ -14,7 +14,7 @@ import type { Pose } from "../../src/core/space.ts";
 import { loadTour } from "../../src/core/tour.ts";
 import { TourFigures, tourSites } from "../../src/core/tourfigures.ts";
 import type { CaptionCue, Tour } from "../../src/core/types.ts";
-import { GlassesLoop, type GlassesFrame } from "../glasses/loop.ts";
+import { GlassesLoop, type GlassesFrame } from "../../src/core/glassesloop.ts";
 import { LensAudio } from "./audio.ts";
 import { toLensUnits } from "./convert.ts";
 import { LensDisplay, type LensPanel } from "./display.ts";

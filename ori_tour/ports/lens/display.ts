@@ -11,7 +11,7 @@
 
 import type { Clock, Display } from "../../src/core/ports.ts";
 import type { ViewModel } from "../../src/core/view.ts";
-import type { HudText } from "../glasses/loop.ts";
+import type { HudText } from "../../src/core/glassesloop.ts";
 import type { LensText } from "./lens.ts";
 
 export interface LensPanel {

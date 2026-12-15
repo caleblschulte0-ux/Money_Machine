@@ -6,7 +6,6 @@
 // project's Assets/ folder:
 //
 //   Scripts/core/       src/core, as is, import paths made extensionless ("./geo.ts" -> "./geo")
-//   Scripts/glasses/    ports/glasses (the shared glasses frame loop)
 //   Scripts/lens/       ports/lens (the Specs adapters) and lens/component/OriTour.ts (the component)
 //   Content/<tour>/     tour.json, map.json, caption cues and narration audio
 //   Content/config/     specs-sites.json (Custom Location IDs, empty until someone scans the park)
@@ -36,13 +35,8 @@ export function rewriteImports(src, from) {
   return src.replace(/(from\s+|import\s+|import\()(["'])(\.{1,2}\/[^"']+?)\.ts\2/g, (_m, lead, q, spec) => {
     let p = spec;
     // repo layout -> export layout
-    if (from === "lens") p = p.replace("../../src/core/", "../core/").replace("../glasses/", "../glasses/");
-    if (from === "lens/component")
-      p = p
-        .replace("../../../src/core/", "../../core/")
-        .replace("../runtime", "../runtime")
-        .replace("../lens", "../lens");
-    if (from === "glasses") p = p.replace("../../src/core/", "../core/");
+    if (from === "lens") p = p.replace("../../src/core/", "../core/");
+    if (from === "lens/component") p = p.replace("../../../src/core/", "../../core/");
     return `${lead}${q}${p}${q}`;
   });
 }
@@ -76,7 +70,6 @@ async function main() {
   if (existsSync(out)) rmSync(out, { recursive: true });
   const S = join(out, "Scripts");
   copyTs(join(root, "src", "core"), join(S, "core"), "core");
-  copyTs(join(root, "ports", "glasses"), join(S, "glasses"), "glasses");
   copyTs(join(root, "ports", "lens"), join(S, "lens"), "lens");
   copyTs(join(root, "ports", "lens", "component"), join(S, "lens", "component"), "lens/component");
 

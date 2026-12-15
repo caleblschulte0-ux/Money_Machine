@@ -47,7 +47,7 @@ export default tseslint.config(
   {
     // The portability rule: core code, and the device ports built on it (a Lens Studio
     // script has no DOM, no Node, no timers), may not reach for a platform. Use a port.
-    files: ["src/core/**/*.ts", "ports/glasses/**/*.ts", "ports/lens/*.ts"],
+    files: ["src/core/**/*.ts", "ports/lens/*.ts"],
     rules: {
       "no-restricted-globals": [
         "error",
