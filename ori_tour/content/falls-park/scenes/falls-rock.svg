@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 110 800 390" preserveAspectRatio="xMidYMid slice">
+  <!-- ORI illustration, not a photograph: stepped ledges of pink Sioux quartzite. -->
+  <defs>
+    <linearGradient id="ledgeTop" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#d79b86"/>
+      <stop offset="1" stop-color="#b9715f"/>
+    </linearGradient>
+    <linearGradient id="ledgeFace" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#9a5446"/>
+      <stop offset="1" stop-color="#5e2e28"/>
+    </linearGradient>
+    <linearGradient id="pool" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#5f8fa3"/>
+      <stop offset="1" stop-color="#2b4f60"/>
+    </linearGradient>
+  </defs>
+  <!-- upper river, behind the first ledge -->
+  <path d="M0 262 H800 V292 H0 Z" fill="#6f9cb0"/>
+  <!-- tier 1 -->
+  <path d="M0 288 L130 280 L250 292 L380 284 L520 294 L660 282 L800 290 V318 H0 Z" fill="url(#ledgeTop)"/>
+  <path d="M0 316 L800 316 L800 352 L640 348 L500 356 L360 346 L210 354 L0 346 Z" fill="url(#ledgeFace)"/>
+  <!-- tier 2 -->
+  <path d="M0 346 L210 354 L360 346 L500 356 L640 348 L800 352 V372 H0 Z" fill="url(#ledgeTop)" opacity="0.92"/>
+  <path d="M0 370 H800 V412 L690 406 L560 416 L420 404 L280 414 L130 404 L0 410 Z" fill="url(#ledgeFace)"/>
+  <!-- blocks and cracks: quartzite breaks in square-edged blocks -->
+  <g stroke="#4a221e" stroke-width="2" opacity="0.55" fill="none">
+    <path d="M90 318 V348 M240 320 V352 M330 318 V346 M470 320 V354 M610 318 V348 M720 318 V350"/>
+    <path d="M60 372 V408 M190 372 V408 M350 372 V406 M520 372 V412 M650 372 V408 M760 372 V410"/>
+  </g>
+  <g fill="#e8b7a3" opacity="0.45">
+    <path d="M20 289 L120 282 L118 286 L22 293 Z"/>
+    <path d="M400 286 L510 294 L506 297 L398 290 Z"/>
+    <path d="M60 350 L200 356 L198 360 L58 354 Z"/>
+  </g>
+  <!-- pool below -->
+  <path d="M0 410 L130 404 L280 414 L420 404 L560 416 L690 406 L800 412 V500 H0 Z" fill="url(#pool)"/>
+  <!-- foreground boulders -->
+  <path d="M0 455 Q40 420 95 430 Q130 440 150 470 L160 500 H0 Z" fill="#7d3f35"/>
+  <path d="M0 470 Q45 440 90 452 Q120 462 130 500 H0 Z" fill="#5a2c27"/>
+  <path d="M660 500 Q670 450 720 440 Q770 432 800 448 V500 Z" fill="#7d3f35"/>
+  <path d="M690 500 Q705 468 745 462 Q780 458 800 470 V500 Z" fill="#5a2c27"/>
+</svg>

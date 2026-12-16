@@ -3,7 +3,7 @@
   "id": "falls-park-sioux-falls",
   "title": "Falls Park",
   "subtitle": "Sioux Falls, South Dakota",
-  "version": "0.1.0-prototype",
+  "version": "0.3.0-prototype",
   "status": "PROTOTYPE. Stop placement is provisional and all copy is unreviewed. Not for public use.",
   "credits": [
     "Map data (c) OpenStreetMap contributors, ODbL",
@@ -14,8 +14,10 @@
     "still_below_mps": 0.7,
     "still_for_seconds": 2,
     "keep_lower_field_clear": true,
-    "note": "While walking the tour is audio only. Stops sit on paths, away from the water's edge."
+    "note": "While walking the tour is audio only. Stops sit on paths, away from the water's edge.",
+    "intro": "Stay on the paved paths and watch your footing. Look up from the screen while you walk, and keep back from the water's edge."
   },
+  "backdrop": "backdrop.jpg",
   "start": {
     "name": "Viewing Tower",
     "position": {
@@ -45,35 +47,82 @@
         "hint": "Face the falls"
       },
       "narration": {
-        "text": "You're standing above the Big Sioux River. The water ahead of you drops over Middle Sioux Falls, and Upper Sioux Falls is further upstream to your right. The full story of how these falls formed is still being researched and checked, and it will be added here once it is.",
+        "text": "You're standing above the Big Sioux River, with Middle Sioux Falls ahead of you. The rock the water pours over is Sioux quartzite: sand laid down on the floor of an ancient sea more than a billion years ago, and cemented so hard that it resists the river. In the last Ice Age, about fourteen thousand years ago, a glacier a mile thick blocked the river's old path south. Its meltwater found a new course along the edge of the ice, and here it scoured the ground down to bare rock. The river has run this way, over these falls, for about ten thousand years.",
         "audio": "audio/falls.m4a",
-        "review": "unreviewed",
+        "review": "draft: written from the park's own markers ('Legacy of Ice and Rock', 1997; 'The Sioux Quartzite', 1965); a geologist or the park to check",
         "cues": "audio/falls.cues.json",
-        "duration_s": 15.23,
+        "duration_s": 33.42,
         "voice": "generated (Kokoro-82M, voice af_heart); placeholder until a human narrator records",
-        "text_sha": "95e8ab9e548fe44e"
+        "text_sha": "fccd0bc76a86553c"
       },
       "scene": {
-        "kind": "falls",
+        "kind": "timeline",
         "kicker": "STOP 1 OF 3",
-        "title": "The falls",
-        "lines": [
-          "Middle Sioux Falls, ahead",
-          "Upper Sioux Falls, upstream"
+        "title": "How the falls got here",
+        "timeline": [
+          {
+            "year": "1+ billion yrs ago",
+            "text": "Sand on an ancient sea floor hardens into Sioux quartzite"
+          },
+          {
+            "year": "~14,000 yrs ago",
+            "text": "A glacier a mile thick blocks the river's old path south"
+          },
+          {
+            "year": "~10,000 yrs",
+            "text": "The Big Sioux has run over these falls"
+          }
         ],
-        "image": null,
-        "placeholder": "Scene art to come. Geology content needs a verified source."
+        "layers": [
+          {
+            "src": "scenes/falls-sky.svg",
+            "depth": 3,
+            "motion": "none",
+            "alt": ""
+          },
+          {
+            "src": "scenes/falls-rock.svg",
+            "depth": 1,
+            "motion": "none",
+            "alt": "Illustration: the river pouring over stepped pink quartzite"
+          },
+          {
+            "src": "scenes/falls-water.svg",
+            "depth": 1,
+            "motion": "none",
+            "alt": ""
+          }
+        ],
+        "art_note": "Illustration by ORI, not a photograph"
       },
       "sources": [
+        {
+          "label": "Park marker: 'Legacy of Ice and Rock' (1997), on HMdb",
+          "url": "https://www.hmdb.org/m.asp?m=112817"
+        },
+        {
+          "label": "Park marker: 'The Sioux Quartzite' (1965), on HMdb",
+          "url": "https://www.hmdb.org/m.asp?m=124602"
+        },
         {
           "label": "Waterfall names and positions: OpenStreetMap",
           "url": "https://www.openstreetmap.org/#map=18/43.5570/-96.7225"
         }
       ],
       "todo": [
-        "Geology narration (how the falls formed, the rock): no verified source in ORI research yet. Do not use the promo's 'twelve thousand years ago' line until it is sourced.",
-        "Confirm 'upstream to your right' on site once the stop is placed."
-      ]
+        "Geology narration is from the park's two markers; ask a geologist (SD Geological Survey or USD) or Parks to check it. The promo's 'twelve thousand years ago' line is still unsourced and not used.",
+        "Confirm 'upstream to your right' on site once the stop is placed.",
+        "Place the figure on site (?edit=1 does not move figures yet; set figure.bearing_deg and offset_m from a site walk)."
+      ],
+      "figure": {
+        "model": "woolly-mammoth",
+        "scale": 1,
+        "offset_m": 9,
+        "bearing_deg": null,
+        "yaw_deg": 90,
+        "anchoring": "auto",
+        "note": "Placeholder cast (Caleb sets the final cast). The figure makes no claim about this site's history. Provisional spot: must be set on site so that walking around it keeps visitors on the path and away from the water."
+      }
     },
     {
       "id": "dakota",
@@ -101,18 +150,18 @@
         "cues": "audio/dakota.cues.json",
         "duration_s": 24.91,
         "voice": "generated (Kokoro-82M, voice af_heart); placeholder until a human narrator records",
-        "text_sha": "9128019c15b41121"
+        "text_sha": "9128019c15b41121",
+        "held": "This stop's words wait on review by Dakota tribal historic preservation offices, so nothing plays here yet."
       },
       "scene": {
-        "kind": "quote",
+        "kind": "list",
         "kicker": "STOP 2 OF 3",
-        "title": "A trading and reference point",
+        "title": "The river and the Dakota",
         "lines": [
-          "The Dakota used the river and the falls as a trading and reference point."
+          "This stop's words and pictures wait on review by Dakota tribal historic preservation offices."
         ],
-        "attribution": "Historical marker, 'Falls Park: Transformation Over Time' (2025)",
         "image": null,
-        "placeholder": "Scene art only with Dakota guidance. No invented people or scenes."
+        "placeholder": "No art, figure or narration here until Dakota tribal historic preservation offices advise."
       },
       "sources": [
         {
@@ -126,7 +175,8 @@
       ],
       "todo": [
         "Seek advice from the Flandreau Santee Sioux and Sisseton-Wahpeton THPOs (honorarium) on this stop's words and any images.",
-        "Verify who erected the 2025 marker and its exact Dakota wording."
+        "Verify who erected the 2025 marker and its exact Dakota wording.",
+        "No figure at this stop until Dakota tribal historic preservation offices advise; any figure here is their call."
       ]
     },
     {
@@ -149,13 +199,13 @@
         "hint": "Face the mill"
       },
       "narration": {
-        "text": "What's left in front of you is the Queen Bee Mill. Richard Pettigrew built it in 1881, and it closed in 1883, only two years later. The land at the falls had been fought over even before that: in 1856, the Western Town Company and the Dakota Land Company competed to claim the site.",
+        "text": "In front of you are the ruins of the Queen Bee Mill. Richard Pettigrew built it in 1881, at the most powerful point of the falls, to grind twelve hundred barrels of flour a day, about four times what a typical Midwest mill made. But there was usually too little water, and too little wheat. The mill never made the flour it was built for, and it closed after two years. In 1956 the building burned; its top floors were taken down, and the first two stories are what you see today.",
         "audio": "audio/mill.m4a",
-        "review": "draft: Siouxland Heritage Museums to fact-check",
+        "review": "draft: written from the park marker 'Hive of the Queen City' and Explore the Falls; Siouxland Heritage Museums to fact-check",
         "cues": "audio/mill.cues.json",
-        "duration_s": 22.48,
+        "duration_s": 31.48,
         "voice": "generated (Kokoro-82M, voice af_heart); placeholder until a human narrator records",
-        "text_sha": "d773b9738e01644a"
+        "text_sha": "1efbab3ff89dbf2f"
       },
       "scene": {
         "kind": "timeline",
@@ -163,22 +213,39 @@
         "title": "The Queen Bee Mill",
         "timeline": [
           {
-            "year": "1856",
-            "text": "Two town companies race to claim the falls"
-          },
-          {
             "year": "1881",
-            "text": "Richard Pettigrew builds the mill"
+            "text": "Seven stories, built for 1,200 barrels of flour a day"
           },
           {
             "year": "1883",
-            "text": "The mill closes"
+            "text": "Too little water and wheat: it closes"
+          },
+          {
+            "year": "1956",
+            "text": "It burns; two stories still stand"
           }
         ],
-        "image": null,
-        "placeholder": "Archival photo to request from Siouxland Heritage Museums."
+        "layers": [
+          {
+            "src": "scenes/mill-sky.svg",
+            "depth": 3,
+            "motion": "none",
+            "alt": ""
+          },
+          {
+            "src": "scenes/mill-ruin.svg",
+            "depth": 1,
+            "motion": "none",
+            "alt": "Illustration: the two-storey stone shell of the mill above the river"
+          }
+        ],
+        "art_note": "Illustration by ORI, not a photograph"
       },
       "sources": [
+        {
+          "label": "Park marker: 'Hive of the Queen City', on HMdb",
+          "url": "https://www.hmdb.org/m.asp?m=124190"
+        },
         {
           "label": "Explore the Falls: park history",
           "url": "https://www.explorethefalls.org/parks-paths/falls-park/park-history"
@@ -190,8 +257,17 @@
       ],
       "todo": [
         "Ask Siouxland Heritage Museums to check this stop and for an archival image of the mill.",
-        "Add why the mill closed only once a source says."
-      ]
+        "Place the figure on site (?edit=1 does not move figures yet; set figure.bearing_deg and offset_m from a site walk)."
+      ],
+      "figure": {
+        "model": "settler",
+        "scale": 1,
+        "offset_m": 5,
+        "bearing_deg": null,
+        "yaw_deg": 0,
+        "anchoring": "auto",
+        "note": "Placeholder cast (Caleb sets the final cast). A generic figure: it represents no real person and makes no claim about who worked at the mill. Provisional spot: set on site."
+      }
     }
   ]
 }

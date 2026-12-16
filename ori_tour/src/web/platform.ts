@@ -61,3 +61,14 @@ export function download(name: string, value: unknown): void {
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 10000);
 }
+
+/** fetch() that gives up after `ms`: a weak signal must never hold a screen up waiting. */
+export async function fetchSoon(url: string, ms: number, init: RequestInit = {}): Promise<Response> {
+  const ctl = new AbortController();
+  const t = setTimeout(() => ctl.abort(), ms);
+  try {
+    return await fetch(url, { ...init, signal: ctl.signal });
+  } finally {
+    clearTimeout(t);
+  }
+}

@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 500" preserveAspectRatio="xMidYMid slice">
+  <!-- ORI illustration, not a photograph: evening sky and far trees behind the mill ruins. -->
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#3a3f6b"/>
+      <stop offset="0.5" stop-color="#c98a78"/>
+      <stop offset="1" stop-color="#f4c98f"/>
+    </linearGradient>
+  </defs>
+  <rect width="800" height="500" fill="url(#sky)"/>
+  <circle cx="610" cy="250" r="46" fill="#ffe2a8" opacity="0.85"/>
+  <path d="M0 300 Q50 270 100 288 Q150 262 200 284 Q260 266 320 286 Q380 270 440 290 Q500 268 560 288 Q620 272 680 290 Q740 270 800 286 V360 H0 Z" fill="#5a4a4a"/>
+</svg>

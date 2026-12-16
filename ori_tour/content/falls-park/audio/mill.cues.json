@@ -1,17 +1,27 @@
 [
  {
   "start": 0.0,
-  "end": 2.58,
-  "text": "What's left in front of you is the Queen Bee Mill."
+  "end": 2.77,
+  "text": "In front of you are the ruins of the Queen Bee Mill."
  },
  {
-  "start": 2.93,
-  "end": 11.19,
-  "text": "Richard Pettigrew built it in 1881, and it closed in 1883, only two years later."
+  "start": 3.12,
+  "end": 15.54,
+  "text": "Richard Pettigrew built it in 1881, at the most powerful point of the falls, to grind twelve hundred barrels of flour a day, about four times what a typical Midwest mill made."
  },
  {
-  "start": 11.54,
-  "end": 22.48,
-  "text": "The land at the falls had been fought over even before that: in 1856, the Western Town Company and the Dakota Land Company competed to claim the site."
+  "start": 15.89,
+  "end": 18.79,
+  "text": "But there was usually too little water, and too little wheat."
+ },
+ {
+  "start": 19.14,
+  "end": 23.51,
+  "text": "The mill never made the flour it was built for, and it closed after two years."
+ },
+ {
+  "start": 23.86,
+  "end": 31.48,
+  "text": "In 1956 the building burned; its top floors were taken down, and the first two stories are what you see today."
  }
 ]

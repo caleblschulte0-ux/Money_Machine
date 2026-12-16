@@ -5,6 +5,8 @@
 // the adapters in ports.ts and nothing else.
 import { TourEngine } from "./engine.js";
 import { buildView } from "./view.js";
+/** How long a held stop's scene stays up, with the reason as its caption, before the stop completes. */
+export const HELD_SHOW_MS = 8000;
 export class TourSession {
     engine;
     ports;
@@ -12,6 +14,8 @@ export class TourSession {
     observers = [];
     stops = [];
     caption = "";
+    /** A held narration standing in for audio: which stop, and when it completes. */
+    held = null;
     constructor(tour, ports, opts = {}) {
         this.ports = ports;
         this.opts = opts;
@@ -53,6 +57,13 @@ export class TourSession {
             }));
         }
         this.stops.push(this.ports.scheduler.every(this.opts.tickMs ?? 250, () => {
+            const now = this.ports.clock.now();
+            if (this.held && now >= this.held.until) {
+                const id = this.held.stopId;
+                this.held = null;
+                this.caption = "";
+                this.engine.narrationEnded(id, now);
+            }
             this.engine.tick(this.ports.clock.now());
             this.render();
         }));
@@ -62,6 +73,7 @@ export class TourSession {
         for (const s of this.stops)
             s();
         this.stops = [];
+        this.held = null;
         this.ports.audio.stop();
     }
     // ------------------------------------------------------------ commands
@@ -78,6 +90,8 @@ export class TourSession {
     }
     skip() {
         this.ports.audio.stop();
+        this.held = null;
+        this.caption = "";
         this.engine.skip(this.ports.clock.now());
         this.render();
     }
@@ -93,6 +107,14 @@ export class TourSession {
             o.event?.(e);
         if (e.type === "narrate") {
             const stop = e.stop;
+            if (stop.narration.held) {
+                // Words no visitor may hear yet: show the scene and say why, never play them.
+                this.held = { stopId: stop.id, until: e.t + HELD_SHOW_MS };
+                this.caption = stop.narration.held;
+                this.render();
+                return;
+            }
+            this.held = null;
             this.ports.audio.play(stop.narration, (text) => {
                 this.caption = text;
                 this.render();
@@ -103,6 +125,10 @@ export class TourSession {
             });
         }
         if (e.type === "stop-done") {
+            if (this.held?.stopId === e.stop.id) {
+                this.held = null;
+                this.caption = "";
+            }
             this.ports.display.notify?.(e.next ? `Stop ${e.stop.order} done. Next: ${e.next.name}.` : "Tour complete. Thanks for walking it.");
         }
     }

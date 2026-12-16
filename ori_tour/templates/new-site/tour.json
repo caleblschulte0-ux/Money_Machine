@@ -1,0 +1,51 @@
+{
+  "schema": "ori.tour/1",
+  "id": "__ID__",
+  "title": "__TITLE__",
+  "subtitle": "__SUBTITLE__",
+  "version": "0.1.0-draft",
+  "status": "DRAFT. Stop placement is provisional and all copy is unreviewed. Not for public use.",
+  "credits": ["History drawn only from the sources listed on each stop"],
+  "safety": {
+    "pictures_only_when_still": true,
+    "still_below_mps": 0.7,
+    "still_for_seconds": 2,
+    "keep_lower_field_clear": true,
+    "note": "While walking the tour is audio only. Stops sit on paths.",
+    "intro": "Stay on the paths and watch your footing. Look up from the screen while you walk."
+  },
+  "start": {
+    "name": "__START_NAME__",
+    "position": { "lat": 0, "lon": 0 },
+    "note": "Where the tour begins. Confirm on site."
+  },
+  "stops": [
+    {
+      "id": "stop-one",
+      "order": 1,
+      "name": "First stop",
+      "position": { "lat": 0, "lon": 0 },
+      "radius_m": 20,
+      "placement": "provisional: replace with the spot measured on a site walk",
+      "facing": {
+        "target_name": "The landmark",
+        "bearing_deg": 0,
+        "tolerance_deg": 25,
+        "hint": "Face the landmark"
+      },
+      "narration": {
+        "text": "Write what the visitor hears here, in plain spoken sentences, only from the sources below.",
+        "review": "draft: not yet checked by the site"
+      },
+      "scene": {
+        "kind": "list",
+        "kicker": "STOP 1",
+        "title": "First stop",
+        "lines": ["One short line a visitor can read in a glance"]
+      },
+      "sources": [{ "label": "Where each fact came from", "url": "https://example.org/" }],
+      "todo": ["Replace every placeholder in this stop."],
+      "figure": null
+    }
+  ]
+}

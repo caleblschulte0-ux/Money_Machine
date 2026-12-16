@@ -5,7 +5,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 
 import type { AudioPort, Display, LocationReading, Scheduler } from "../src/core/ports.ts";
-import { TourSession } from "../src/core/session.ts";
+import { HELD_SHOW_MS, TourSession } from "../src/core/session.ts";
 import { targetBearing } from "../src/core/tour.ts";
 import type { Narration } from "../src/core/types.ts";
 import type { ViewModel } from "../src/core/view.ts";
@@ -105,4 +105,48 @@ test("a device with no compass runs with requireFacing off", async () => {
   }
   assert.equal(h.played.length, 1);
   assert.doesNotMatch(h.views.at(-1)?.guide.detail ?? "", /map/);
+});
+
+test("a held narration is never played: the scene shows with the reason as its caption, then the stop completes", async () => {
+  const { tour } = fallsPark();
+  const stop = tour.stops.find((x) => x.narration.held)!;
+  assert.ok(stop, "the package holds no stop's words (the Dakota stop must stay held until the THPOs advise)");
+  const h = harness();
+  const s = new TourSession(
+    tour,
+    { clock: h.clock, scheduler: h.scheduler, audio: h.audio, display: h.display },
+    { requireFacing: false },
+  );
+  await s.start({ location: h.sources.location });
+  for (const earlier of tour.stops.slice(0, tour.stops.indexOf(stop))) {
+    assert.equal(s.engine.state.nextId, earlier.id);
+    s.skip();
+  }
+  s.force();
+  h.advance(500);
+  const v = h.views.at(-1)!;
+  assert.equal(v.mode, "scene");
+  assert.equal(v.scene?.id, stop.id);
+  assert.equal(v.caption, stop.narration.held);
+  assert.equal(h.played.length, 0, "held words were played");
+  h.advance(HELD_SHOW_MS + 500);
+  assert.ok(s.engine.state.visited.has(stop.id), "a held stop never completes");
+  assert.equal(h.views.at(-1)?.caption, "");
+  assert.equal(h.played.length, 0);
+  s.stop();
+});
+
+test("standing at a stop already done guides on to the next stop, not back to the old landmark", async () => {
+  const { tour } = fallsPark();
+  const h = harness();
+  const s = new TourSession(tour, { clock: h.clock, scheduler: h.scheduler, audio: h.audio, display: h.display });
+  await s.start(h.sources);
+  const first = tour.stops[0]!;
+  const next = tour.stops[1]!;
+  s.skip();
+  h.stand(first.position, (targetBearing(first) + 180) % 360);
+  h.advance(1000);
+  const g = h.views.at(-1)!.guide;
+  assert.equal(g.title, `Stop ${next.order}: ${next.name}`);
+  s.stop();
 });
