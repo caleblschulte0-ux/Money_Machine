@@ -1,6 +1,6 @@
 // Figures, built and measured in a real browser (headless Chromium):
 //
-//   node tools/build_figures.mjs --usdz            write assets/figures/<id>.usdz from each glb with
+//   node tools/build_figures.mjs --usdz [--only <id>] write assets/figures/<id>.usdz from each glb with
 //                                                  Blender (tools/usdz_blender.py, `pip install bpy`
 //                                                  for Python 3.11; $BLENDER_PYTHON overrides
 //                                                  python3.11): binary USD, the full mesh and
@@ -147,7 +147,9 @@ async function writeUsdz() {
   const py = process.env.BLENDER_PYTHON ?? "python3.11";
   try {
     const done = new Set();
+    const only = args.includes("--only") ? args[args.indexOf("--only") + 1] : null;
     for (const f of FIGURES) {
+      if (only && f.id !== only) continue; // --only <id>: rebuild one figure's USDZ
       if (done.has(f.file.usdz)) continue; // two catalogue entries can share one USDZ
       done.add(f.file.usdz);
       const doc = await io.read(join(root, f.file.glb));

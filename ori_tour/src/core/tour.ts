@@ -64,6 +64,8 @@ export function validateTour(input: unknown): string[] {
     const n = isObj(s.narration) ? s.narration : null;
     if (!n || !isStr(n.text)) errs.push(`${at}: no narration text`);
     if (!n || !isStr(n.review)) errs.push(`${at}: narration.review must say its review status`);
+    if (n && n.held !== undefined && !isStr(n.held))
+      errs.push(`${at}: narration.held must say why the words are held, or be left out`);
     if (n && n.audio && !isStr(n.cues)) errs.push(`${at}: narration audio needs a cues file for captions`);
     const sc = isObj(s.scene) ? s.scene : null;
     if (!sc || !isStr(sc.title)) errs.push(`${at}: no scene title`);

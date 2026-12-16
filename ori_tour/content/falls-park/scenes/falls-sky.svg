@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 110 800 390" preserveAspectRatio="xMidYMid slice">
+  <!-- ORI illustration, not a photograph: sky and the far bank above Falls Park. -->
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#2d4e74"/>
+      <stop offset="0.55" stop-color="#8fb3cf"/>
+      <stop offset="1" stop-color="#f2d6ae"/>
+    </linearGradient>
+    <radialGradient id="sun" cx="0.78" cy="0.42" r="0.35">
+      <stop offset="0" stop-color="#fff3d6" stop-opacity="0.95"/>
+      <stop offset="1" stop-color="#fff3d6" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="800" height="500" fill="url(#sky)"/>
+  <rect width="800" height="500" fill="url(#sun)"/>
+  <g fill="#ffffff" opacity="0.55">
+    <ellipse cx="150" cy="90" rx="90" ry="14"/>
+    <ellipse cx="210" cy="80" rx="60" ry="12"/>
+    <ellipse cx="560" cy="130" rx="110" ry="12"/>
+    <ellipse cx="640" cy="122" rx="55" ry="10"/>
+  </g>
+  <!-- far tree line -->
+  <path d="M0 230 Q30 200 60 215 Q85 190 115 210 Q140 185 175 205 Q205 180 240 202 Q270 192 300 208 Q330 186 365 206 Q395 196 425 210 Q455 188 490 204 Q520 190 555 206 Q585 184 620 203 Q650 192 680 207 Q715 186 750 204 Q775 196 800 210 V300 H0 Z" fill="#4d6a52"/>
+  <path d="M0 250 Q40 232 80 246 Q120 228 160 244 Q210 230 260 248 Q310 232 360 246 Q410 234 460 250 Q510 234 560 248 Q610 232 660 247 Q720 233 800 248 V320 H0 Z" fill="#3b5743"/>
+</svg>

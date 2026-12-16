@@ -1,17 +1,27 @@
 [
  {
   "start": 0.0,
-  "end": 2.05,
-  "text": "You're standing above the Big Sioux River."
+  "end": 4.01,
+  "text": "You're standing above the Big Sioux River, with Middle Sioux Falls ahead of you."
  },
  {
-  "start": 2.4,
-  "end": 8.5,
-  "text": "The water ahead of you drops over Middle Sioux Falls, and Upper Sioux Falls is further upstream to your right."
+  "start": 4.36,
+  "end": 14.94,
+  "text": "The rock the water pours over is Sioux quartzite: sand laid down on the floor of an ancient sea more than a billion years ago, and cemented so hard that it resists the river."
  },
  {
-  "start": 8.85,
-  "end": 15.23,
-  "text": "The full story of how these falls formed is still being researched and checked, and it will be added here once it is."
+  "start": 15.29,
+  "end": 22.44,
+  "text": "In the last Ice Age, about fourteen thousand years ago, a glacier a mile thick blocked the river's old path south."
+ },
+ {
+  "start": 22.79,
+  "end": 28.8,
+  "text": "Its meltwater found a new course along the edge of the ice, and here it scoured the ground down to bare rock."
+ },
+ {
+  "start": 29.15,
+  "end": 33.42,
+  "text": "The river has run this way, over these falls, for about ten thousand years."
  }
 ]

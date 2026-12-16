@@ -32,46 +32,10 @@
     <section id="intro">
       <div class="brand">OPEN RANGE <span>INTERACTIVE</span></div>
       <h1>Figures that stay in one spot</h1>
+      <a class="cta" id="goMeeting" href="index.html?demo=meeting">Watch the Falls Park tour, no walking</a>
+      <p class="muted small">A few minutes at the table: the real route, the scenes and the narration. Sound on.</p>
       <div class="picker" id="picker"></div>
       <p id="credit" class="muted small"></p>
-      <ol class="how" id="how">
-        <li>Test mode: pick a figure, point at the ground, tap "Spawn here". It stands there at true size.</li>
-        <li>"Set test point here" saves the spot. Walk away and come back: it reappears on its own.</li>
-        <li>"Walk the tour here" drops the three Falls Park stops around you, with each stop's figure.</li>
-      </ol>
-      <details class="judge">
-        <summary>How to judge it</summary>
-        <ol id="judgeXr">
-          <li>
-            Circle it slowly, all the way round. It should not slide; "corrected" in the readout stays under about 10
-            cm.
-          </li>
-          <li>Walk 50 m away and come back. It should be where you left it.</li>
-          <li>
-            Lock the screen, unlock, tap "Back to AR". A saved test point's figure comes back near the same spot (a web
-            page cannot keep the exact spot).
-          </li>
-          <li>
-            In the sun: its shadow should fall the same way as yours, and it should not look brighter or darker than
-            things around it.
-          </li>
-          <li>Walk so a car or a person is between you and it: where this phone senses depth, they hide it.</li>
-        </ol>
-        <ol id="judgeIos" hidden>
-          <li>Point at open ground a few steps ahead until Apple's view finds the floor; the figure lands on it.</li>
-          <li>
-            Don't touch the screen once it's down: one finger drags it and two fingers turn it, which looks like drift.
-          </li>
-          <li>Circle it slowly, all the way round. It should stay on the same patch of ground.</li>
-          <li>Walk 20 m away and back. It should still be there.</li>
-          <li>
-            Feet on the ground, not floating or sunk; its shadow under it; true size next to a car (the mammoth is 3 m).
-          </li>
-          <li>
-            The mammoth should move a little (its idle animation); a frozen one is the old cached file: reload the page.
-          </li>
-        </ol>
-      </details>
       <p class="safety">In a parking lot: watch for cars, and look up from the screen while you walk.</p>
       <button id="goTest" disabled>Checking this phone…</button>
       <button id="goLaunch" hidden>Full test mode (iPhone App Clip)</button>
@@ -80,9 +44,54 @@
         <button id="goPark" class="ghost" disabled>Start at the park</button>
       </div>
       <p id="route" class="muted"></p>
-      <p class="muted">
-        <a href="groups.html" style="color: var(--accent)">Two tour groups passing: how each keeps its own story</a>
-      </p>
+      <details class="judge testing">
+        <summary>For testing</summary>
+        <ol class="how" id="how">
+          <li>Test mode: pick a figure, point at the ground, tap "Spawn here". It stands there at true size.</li>
+          <li>"Set test point here" saves the spot. Walk away and come back: it reappears on its own.</li>
+          <li>"Walk the tour here" drops the three Falls Park stops around you, with each stop's figure.</li>
+        </ol>
+        <details class="judge">
+          <summary>How to judge it</summary>
+          <ol id="judgeXr">
+            <li>
+              Circle it slowly, all the way round. It should not slide; "corrected" in the readout stays under about 10
+              cm.
+            </li>
+            <li>Walk 50 m away and come back. It should be where you left it.</li>
+            <li>
+              Lock the screen, unlock, tap "Back to AR". A saved test point's figure comes back near the same spot (a
+              web page cannot keep the exact spot).
+            </li>
+            <li>
+              In the sun: its shadow should fall the same way as yours, and it should not look brighter or darker than
+              things around it.
+            </li>
+            <li>Walk so a car or a person is between you and it: where this phone senses depth, they hide it.</li>
+          </ol>
+          <ol id="judgeIos" hidden>
+            <li>Point at open ground a few steps ahead until Apple's view finds the floor; the figure lands on it.</li>
+            <li>
+              Don't touch the screen once it's down: one finger drags it and two fingers turn it, which looks like
+              drift.
+            </li>
+            <li>Circle it slowly, all the way round. It should stay on the same patch of ground.</li>
+            <li>Walk 20 m away and back. It should still be there.</li>
+            <li>
+              Feet on the ground, not floating or sunk; its shadow under it; true size next to a car (the mammoth is 3
+              m).
+            </li>
+            <li>
+              The mammoth should move a little (its idle animation); a frozen one is the old cached file: reload the
+              page.
+            </li>
+          </ol>
+        </details>
+        <p class="muted">
+          <a href="groups.html" style="color: var(--accent)">Two tour groups passing: how each keeps its own story</a>
+          · <a href="script.html" style="color: var(--accent)">The full script</a>
+        </p>
+      </details>
     </section>
 
     <!-- During the tour (and AR on Android, as the browser's DOM overlay). -->

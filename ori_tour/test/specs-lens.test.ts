@@ -166,10 +166,15 @@ test("the whole tour plays on the fake Specs: every stop in order, narrated, cap
     order.map((id) => `narrate:${id}`),
   );
   assert.ok(r.events.includes("tour-done"), `no tour-done in ${r.events.join(", ")}`);
-  // each stop's real track played through the AudioComponent
-  assert.equal(r.specs.played.length, order.length);
+  // each stop's real track played through the AudioComponent, except a held
+  // stop (the Dakota stop, pending THPO review): it plays nothing and the
+  // panel says why
+  const stops = r.rt.session.tour.stops;
+  const held = stops.filter((s) => s.narration.held);
+  assert.equal(r.specs.played.length, order.length - held.length);
+  for (const s of held) assert.ok(r.captions.has(s.narration.held!), `the panel never said why ${s.id} is held`);
   // captions came from the cue files, not just the first sentence
-  const cueLines = r.rt.session.tour.stops.flatMap((s) =>
+  const cueLines = stops.filter((s) => !s.narration.held).flatMap((s) =>
     (JSON.parse(readFileSync(join(ROOT, s.narration.cues!), "utf8")) as { text: string }[]).map((c) => c.text),
   );
   const seen = cueLines.filter((l) => r.captions.has(l)).length;

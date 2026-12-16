@@ -12,13 +12,20 @@
 //   ?hud=1             sensor readout (always on in test-anywhere mode)
 //   ?facing=off        device with no compass: arriving and standing still shows the scene
 //   ?tour=<id>         another package under content/
+//   ?demo=meeting      a first screen with one button: the meeting-room demo
+//   ?stats=1           this phone's anonymous pilot counts on the first screen
 import { bearing, distance, ll, offset, turn } from "../core/geo.js";
+import { pilotSummary } from "../core/pilot.js";
 import { relocate } from "../core/relocate.js";
 import { parseTrace } from "../core/replay.js";
 import { TourSession } from "../core/session.js";
 import { syntheticWalk } from "../core/synthwalk.js";
 import { applyPlacements, loadTour, targetBearing } from "../core/tour.js";
 import { WebAudio } from "./audio.js";
+import { endSummary, MeetingDemo } from "./meeting.js";
+import { platform, registerOffline } from "./offline.js";
+import { loadLive } from "./liveweb.js";
+import { makePilot } from "./pilotweb.js";
 import { browserStorage, download, fetchAssets, intervalScheduler, wallClock } from "./platform.js";
 import { AccelerometerSource, CompassSource, GeolocationSource, Recorder, ReplaySources, SimulatedSensors, settleFix, } from "./sensors.js";
 import { GlassesDisplay } from "./shells/glasses.js";
@@ -36,6 +43,13 @@ const $ = (id) => {
     return el;
 };
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const PILOT_MODE = {
+    live: "park",
+    here: "here",
+    sim: "sim",
+    replay: "replay",
+    meeting: "meeting",
+};
 async function main() {
     const loaded = await loadTour(BASE, fetchAssets);
     const tour = loaded.tour;
@@ -48,6 +62,9 @@ async function main() {
         edits = null;
     }
     const editsApplied = applyPlacements(tour, map, edits);
+    const live = await loadLive(BASE, tour);
+    const pilot = await makePilot(tour.id);
+    pilot.opened(platform());
     const audio = new WebAudio(fetchAssets);
     const phone = GLASSES ? null : new PhoneDisplay(tour, map);
     const display = phone ?? new GlassesDisplay();
@@ -56,7 +73,18 @@ async function main() {
     $("introTitle").textContent = tour.title;
     $("introSub").textContent = tour.subtitle;
     $("introStatus").textContent = tour.status;
-    $("introStops").innerHTML = tour.stops.map((s) => `<li>${s.name}</li>`).join("");
+    const esc = (x) => x.replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
+    $("introStops").innerHTML = tour.stops
+        .map((s) => {
+        const shut = live.closed.get(s.id);
+        return `<li>${esc(s.name)}${shut ? ` <span class="muted">· closed today: ${esc(shut)}</span>` : ""}</li>`;
+    })
+        .join("");
+    if (!live.open) {
+        $("introClosed").hidden = false;
+        $("introClosed").textContent = live.message ?? "The tour is closed today.";
+        $("btnLive").disabled = true;
+    }
     $("introLength").textContent =
         `${tour.stops.length} stops · about ${Math.round(map.legs.reduce((n, l) => n + l.metres, 0) / 10) * 10} m of paved path`;
     let session = null;
@@ -65,7 +93,9 @@ async function main() {
     let sim = null;
     const run = async (t, m, sources, clock = wallClock) => {
         session?.stop();
-        const s = new TourSession(t, { clock, scheduler: intervalScheduler, audio, display }, { requireFacing: params.get("facing") !== "off", hasMap: !GLASSES });
+        const s = new TourSession(t, { clock, scheduler: intervalScheduler, audio, display }, { requireFacing: params.get("facing") !== "off", hasMap: !GLASSES, closed: new Set(live.closed.keys()) });
+        s.observe(pilot.observer());
+        s.observe({ event: (e) => e.type === "tour-done" && setTimeout(showEnd, 1800) });
         if (params.get("record") === "1") {
             recorder = new Recorder(t.id);
             s.observe(recorder);
@@ -84,9 +114,14 @@ async function main() {
         return { location: geo, heading: compass, motion: new AccelerometerSource() };
     };
     // -------------------------------------------------------------- modes
+    let currentMode = "live";
+    let meeting = null;
     const start = async (mode) => {
         $("intro").hidden = true;
+        $("endCard").hidden = true;
         audio.unlock(); // inside the tap, before any await
+        currentMode = mode;
+        pilot.started(PILOT_MODE[mode]);
         try {
             await navigator.wakeLock?.request("screen");
         }
@@ -95,6 +130,24 @@ async function main() {
         }
         if (mode === "live") {
             await run(tour, map, liveSources(new CompassSource()));
+        }
+        else if (mode === "meeting") {
+            meeting?.stop();
+            sim = new SimulatedSensors(tour.start.position);
+            // a fresh copy each run: the visited marks and the map start over
+            const t = JSON.parse(JSON.stringify(tour));
+            await run(t, map, { location: sim, heading: sim.heading$ });
+            const s = sim;
+            meeting = new MeetingDemo({
+                tour: t,
+                map,
+                sim: s,
+                session: () => session,
+                audio,
+                restart: () => void start("meeting"),
+                showSources: () => phone?.showSources(),
+            });
+            void meeting.run();
         }
         else if (mode === "here") {
             await startHere();
@@ -312,7 +365,77 @@ async function main() {
             location.reload();
         };
     };
+    // -------------------------------------------------------------- end of the tour
+    const showEnd = () => {
+        $("endSummary").textContent = endSummary(tour, map);
+        const isMeeting = currentMode === "meeting";
+        $("endTitle").textContent = isMeeting ? "That's the Falls Park tour" : "You finished the tour";
+        $("endMeeting").hidden = !isMeeting;
+        $("endRate").hidden = isMeeting;
+        $("endCard").hidden = false;
+    };
+    $("endClose").onclick = () => ($("endCard").hidden = true);
+    $("endAgain").onclick = () => void start("meeting");
+    let rated = false;
+    let stars = null;
+    for (const b of Array.from($("endStars").querySelectorAll("button"))) {
+        b.onclick = () => {
+            if (rated)
+                return;
+            const n = Number(b.dataset.stars);
+            if (!pilot.rate(n))
+                return;
+            rated = true;
+            stars = n;
+            for (const o of Array.from($("endStars").querySelectorAll("button")))
+                o.classList.toggle("on", Number(o.dataset.stars) <= n);
+        };
+    }
+    let answered = false;
+    const answer = (yes) => {
+        if (answered)
+            return;
+        answered = true;
+        pilot.recommend(yes);
+        $(yes ? "endYes" : "endNo").classList.add("on");
+    };
+    $("fbSend").onclick = () => {
+        const kept = pilot.feedback({
+            text: $("fbText").value,
+            from: $("fbFrom").value,
+            quoteOk: $("fbQuote").checked,
+            stars: stars,
+        });
+        $("fbThanks").hidden = false;
+        $("fbThanks").textContent = kept ? "Thank you." : "Nothing to send: type a word or two first.";
+        if (kept)
+            $("fbSend").disabled = true;
+    };
+    $("endYes").onclick = () => answer(true);
+    $("endNo").onclick = () => answer(false);
     // -------------------------------------------------------------- intro
+    if (params.get("demo") === "meeting") {
+        // one button for a meeting: nothing else to choose
+        for (const id of ["btnLive", "btnHere", "btnSim", "hereHint"])
+            $(id).hidden = true;
+    }
+    if (params.get("stats") === "1") {
+        const c = pilot.counts();
+        const p = pilotSummary(c, tour.stops.map((x) => x.id));
+        $("introStats").hidden = false;
+        $("introStats").innerHTML =
+            `<b>Pilot counts on this phone</b> (park mode only; anonymous)<br>` +
+                `Started ${p.starts} · reached stop 1: ${p.reachedFirst} · reached the last stop: ${p.reachedLast} · finished ${p.completed}<br>` +
+                `Rating ${p.rating ?? "none yet"}${p.ratings ? ` from ${p.ratings}` : ""} · would recommend ${p.recommendPct == null ? "none yet" : `${p.recommendPct}%`}<br>` +
+                `Opened on iPhone ${c.opened.ios}, Android ${c.opened.android}, other ${c.opened.other}<br>` +
+                `<button class="ghost" id="statsCsv">Download as CSV</button>`;
+        $("statsCsv").onclick = () => {
+            const a = document.createElement("a");
+            a.href = URL.createObjectURL(new Blob([pilot.csv()], { type: "text/csv" }));
+            a.download = `pilot-counts-${tour.id}.csv`;
+            a.click();
+        };
+    }
     const preset = params.get("replay") != null
         ? "replay"
         : params.get("sim") === "1"
@@ -323,18 +446,16 @@ async function main() {
     $("btnLive").onclick = () => void start(preset ?? "live");
     $("btnHere").onclick = () => void start("here");
     $("btnSim").onclick = () => void start(preset === "replay" ? "replay" : "sim");
+    $("btnMeeting").onclick = () => void start("meeting");
     const auto = params.get("autostart");
     if (auto === "sim" || auto === "replay")
         void start(auto);
-    registerOffline();
-}
-// Offline: a service worker caches the app and the whole package (narration
-// audio included) on first load, so the tour runs with no signal.
-function registerOffline() {
-    if (!("serviceWorker" in navigator) || params.get("offline") === "off")
-        return;
-    navigator.serviceWorker.register("sw.js").catch(() => {
-        /* file:// or blocked: online only */
+    // Offline: a service worker caches the app and the whole package (narration
+    // audio included) on first load, so the tour runs with no signal.
+    registerOffline({
+        off: params.get("offline") === "off",
+        idle: () => !$("intro").hidden && !session,
+        notify: (t) => display.notify?.(t),
     });
 }
 main().catch((e) => {

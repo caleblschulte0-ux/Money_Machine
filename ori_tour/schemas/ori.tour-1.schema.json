@@ -206,6 +206,11 @@
             "review": {
               "type": "string",
               "minLength": 1
+            },
+            "held": {
+              "type": "string",
+              "minLength": 1,
+              "description": "Why no visitor may hear these words yet. A held narration is never played; its scene shows with this sentence as the caption."
             }
           },
           "if": {
@@ -289,6 +294,10 @@
             },
             "placeholder": {
               "type": "string"
+            },
+            "art_note": {
+              "type": "string",
+              "description": "What the art is when it is not a photograph, shown on the scene."
             }
           }
         },

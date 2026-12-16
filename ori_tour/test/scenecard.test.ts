@@ -22,11 +22,12 @@ test("every stop's scene becomes a card with the content's own words, and the dr
   assert.equal(mill.title, "The Queen Bee Mill");
   assert.deepEqual(
     mill.rows.map((r) => r.lead),
-    ["1856", "1881", "1883"],
+    ["1881", "1883", "1956"],
   );
+  // the Dakota stop is held: its card says why, and quotes nothing
   const dakota = sceneCard(stop("dakota"));
-  assert.equal(dakota.style, "quote");
-  assert.match(dakota.credit ?? "", /Historical marker/);
+  assert.equal(dakota.style, "list");
+  assert.match(dakota.rows.map((r) => r.text).join(" "), /tribal historic preservation offices/);
   for (const s of fallsPark().tour.stops) {
     const c = sceneCard(s);
     assert.equal(c.flag, DRAFT_FLAG);

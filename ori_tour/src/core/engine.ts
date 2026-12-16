@@ -35,6 +35,8 @@ export interface EngineOptions {
   onEvent?: (e: EngineEvent) => void;
   heading?: Partial<HeadingOptions>;
   stillness?: Partial<StillnessOptions>;
+  /** Stops closed today (src/core/live.ts): passed over as if done, never shown or played. */
+  closed?: ReadonlySet<string>;
 }
 
 export interface EngineState {
@@ -66,6 +68,7 @@ export interface EngineState {
 export class TourEngine {
   readonly tour: Tour;
   readonly requireFacing: boolean;
+  readonly closed: ReadonlySet<string>;
   readonly state: EngineState;
   private readonly onEvent: (e: EngineEvent) => void;
   private readonly headingFilter: HeadingFilter;
@@ -74,6 +77,7 @@ export class TourEngine {
   constructor(tour: Tour, opts: EngineOptions = {}) {
     this.tour = tour;
     this.requireFacing = opts.requireFacing !== false;
+    this.closed = opts.closed ?? new Set();
     this.onEvent = opts.onEvent ?? (() => {});
     this.headingFilter = new HeadingFilter(opts.heading);
     this.stillness = new StillnessDetector({
@@ -95,7 +99,7 @@ export class TourEngine {
       stillSource: "gps",
       visited: new Set(),
       legIndex: 0,
-      nextId: tour.stops[0]?.id ?? null,
+      nextId: tour.stops.find((x) => !this.closed.has(x.id))?.id ?? null,
       atStop: null,
       facing: false,
       showing: null,
@@ -155,6 +159,11 @@ export class TourEngine {
     this.tick(t);
   }
 
+  /** Stops this visit will show: every stop not closed today. */
+  get openStops(): Stop[] {
+    return this.tour.stops.filter((x) => !this.closed.has(x.id));
+  }
+
   skip(t: number): void {
     const stop = this.tour.stops.find((x) => x.id === this.state.nextId);
     if (stop) this.finishStop(stop, t);
@@ -178,6 +187,7 @@ export class TourEngine {
     let at: Stop | null = null;
     if (s.pos) {
       for (const stop of this.tour.stops) {
+        if (this.closed.has(stop.id)) continue;
         if (distance(s.pos, stop.position) <= stop.radius_m && (!at || stop.id === s.nextId)) at = stop;
       }
     }
@@ -222,7 +232,7 @@ export class TourEngine {
     s.forced = null;
     const i = this.tour.stops.findIndex((x) => x.id === stop.id);
     s.legIndex = Math.max(s.legIndex, i + 1);
-    const next = this.tour.stops.find((x) => !s.visited.has(x.id)) ?? null;
+    const next = this.tour.stops.find((x) => !s.visited.has(x.id) && !this.closed.has(x.id)) ?? null;
     s.nextId = next ? next.id : null;
     this.onEvent({ type: "stop-done", stop, next, t });
     if (!next && !s.done) {

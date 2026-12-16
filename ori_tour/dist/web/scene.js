@@ -6,17 +6,16 @@
 // by how far the visitor's heading is off the landmark (setParallax), so the
 // picture moves a little as they look around it.
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c] ?? c);
-function body(scene) {
-    if (scene.layers?.length) {
-        const layers = [...scene.layers]
-            .sort((a, b) => (b.depth ?? 0) - (a.depth ?? 0))
-            .map((l) => `<img class="layer motion-${esc(l.motion ?? "none")}" src="${esc(l.src)}" alt="${esc(l.alt ?? "")}" style="--depth:${Number(l.depth ?? 0)}">`)
-            .join("");
-        return `<div class="layers">${layers}</div>`;
-    }
-    if (scene.image)
-        return `<img class="scene-img" src="${esc(scene.image)}" alt="">`;
-    if (scene.kind === "timeline") {
+function layersHtml(scene) {
+    const layers = [...(scene.layers ?? [])]
+        .sort((a, b) => (b.depth ?? 0) - (a.depth ?? 0))
+        .map((l) => `<img class="layer motion-${esc(l.motion ?? "none")}" src="${esc(l.src)}" alt="${esc(l.alt ?? "")}" style="--depth:${Number(l.depth ?? 0)}">`)
+        .join("");
+    return `<div class="layers">${layers}</div>`;
+}
+/** The words of a scene: timeline, quote or a short labelled list. */
+function words(scene) {
+    if (scene.kind === "timeline" || scene.timeline?.length) {
         const items = (scene.timeline ?? [])
             .map((t) => `<li><span class="yr">${esc(t.year)}</span><span class="tx">${esc(t.text)}</span></li>`)
             .join("");
@@ -29,14 +28,23 @@ function body(scene) {
     // "falls", "list" and anything else: a short labelled list
     return `<ul class="names">${(scene.lines ?? []).map((l) => `<li>${esc(l)}</li>`).join("")}</ul>`;
 }
+function body(scene) {
+    if (scene.image)
+        return `<img class="scene-img" src="${esc(scene.image)}" alt="">`;
+    return words(scene);
+}
 export function renderScene(el, stop) {
     const s = stop.scene;
+    const art = !!s.layers?.length;
+    // With art, the picture fills the window and the words sit over its lower part.
+    el.classList.toggle("has-art", art);
     el.innerHTML = `
+    ${art ? `<div class="scene-art">${layersHtml(s)}</div>` : ""}
     <div class="scene-kicker">${esc(s.kicker ?? "")}</div>
     <h2 class="scene-title">${esc(s.title)}</h2>
-    <div class="scene-body scene-${esc(s.kind)}">${body(s)}</div>
-    ${s.placeholder && !s.image && !s.layers?.length ? `<div class="scene-todo">${esc(s.placeholder)}</div>` : ""}
-    <div class="scene-flag">Prototype · content not yet reviewed</div>`;
+    <div class="scene-body scene-${esc(s.kind)}">${art ? words(s) : body(s)}</div>
+    ${s.placeholder && !s.image && !art ? `<div class="scene-todo">${esc(s.placeholder)}</div>` : ""}
+    <div class="scene-flag">${esc(s.art_note ? `${s.art_note} · ` : "")}Prototype · content not yet reviewed</div>`;
 }
 /** Shift 2.5D layers by the heading error, degrees (+ = landmark is to the right). */
 export function setParallax(el, offTargetDeg) {
