@@ -18,7 +18,8 @@ export const COLLECT_MAX_BYTES = 4096;
 
 export type CollectedEvent = PilotEvent & { day: string };
 
-const EVENTS = new Set(["opened", "started", "reached", "completed", "rated", "recommend", "ar", "feedback"]);
+const EVENTS = new Set(["opened", "started", "reached", "completed", "rated", "recommend", "ar", "held", "feedback"]);
+const HELD = new Set(["held", "moved", "lost"]);
 const MODES = new Set(["park", "here", "meeting", "sim", "replay"]);
 const PLATFORMS = new Set(["ios", "android", "other"]);
 const AR = new Set(["anchored", "quicklook", "fell-back"]);
@@ -80,6 +81,11 @@ export function acceptEvent(raw: unknown, at: Date, tours: ReadonlySet<string> =
     case "ar":
       if (typeof r.result !== "string" || !AR.has(r.result)) return null;
       e.result = r.result as PilotEvent["result"];
+      break;
+    case "held":
+      if (typeof r.held !== "string" || !HELD.has(r.held)) return null;
+      e.held = r.held as PilotEvent["held"];
+      if (typeof r.figure === "string" && ID.test(r.figure)) e.figure = r.figure;
       break;
     case "feedback": {
       const f = r.feedback as Record<string, unknown> | null | undefined;

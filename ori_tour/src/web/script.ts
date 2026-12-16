@@ -39,9 +39,10 @@ async function main(): Promise<void> {
   el.innerHTML = `
     <header>
       <div class="brand">OPEN RANGE <span>INTERACTIVE</span></div>
+      ${tour.sample ? `<p class="sample">${esc(tour.sample)}</p>` : ""}
       <h1>${esc(tour.title)} · the full script</h1>
       <p class="sub">${esc(tour.subtitle)} · ${tour.stops.length} stops · about ${metres} m of paved path</p>
-      <p class="safety">Stay on the paved paths and watch your footing. Keep back from the water's edge.</p>
+      <p class="safety">${esc(tour.safety.intro ?? "Stay on the paths and watch your footing.")}</p>
       <button class="print" onclick="print()">Print</button>
     </header>
     ${tour.stops.map(stopHtml).join("")}

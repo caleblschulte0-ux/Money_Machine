@@ -283,7 +283,34 @@ first try away from the park.
   `text/plain` (a cross-origin JSON beacon is refused by Chrome). If an event
   name or field changes, change `collect.ts` and tell the plan thread
   (`make_results.py` reads them).
-- Not built yet: "placement held for the first 20 s" logging.
+- **Did the figure stay put** (2026-12-16, `src/core/holdcheck.ts`): from
+  the first frame a figure is drawn in WebXR, `HoldCheck` watches it 20 s and
+  gives one verdict per placement: `held` (platform correction <= 0.3 m, no
+  tracking/anchor gap > 1 s), `moved` or `lost`. Counted on the phone
+  (`counts.held`, CSV "figure first 20 s") and sent as a `held` event
+  (`held`, `figure`), which the collector keeps. Quick Look tells the page
+  nothing, so iPhone placements are not judged. `test/holdcheck.test.ts`.
+
+## A new destination is content only (2026-12-16, docs/NEW_SITE.md)
+
+- Every site is one folder `content/<folder>/` opened with `?tour=<folder>`
+  (index, meeting demo, ar.html, script.html, groups.html). Nothing in the
+  pages names Falls Park any more: the end card, page title, AR-page link,
+  group demo and printed script read the package; the backdrop photo is the
+  package's `backdrop` (Falls: `content/falls-park/backdrop.jpg`, moved from
+  `assets/sim-backdrop.jpg`); the first-screen safety line is
+  `safety.intro`; `sample` marks a worked example on every screen.
+- `python3 tools/new_site.py new <folder> ...` starts one from
+  `templates/new-site/`; `... map <folder>` draws straight legs (no OSM
+  needed); then `make_narration.py --tour <folder>` and `npm run build`.
+- `test/sites.test.ts` holds EVERY folder under content/ to the same rules
+  (schema + validator, audio matches words, files exist and are offline,
+  figures real, route in order) and checks a fresh template is valid.
+- `content/mammoth-site-sample/` is the worked example (The Mammoth Site,
+  Hot Springs): three stops written only from Wikipedia, approximate spots,
+  generated narration, library figures, marked SAMPLE and "not affiliated"
+  in its status, its `sample` flag and every narration. Never show it as a
+  real tour or pitch it as the site's content.
 
 ## Defaults in force (Caleb can overrule any of them)
 
@@ -353,7 +380,8 @@ dist/         compiled JS, COMMITTED (static hosting has no build step); CI fail
 schemas/      JSON Schemas: ori.tour-1 (content), ori.trace-1 (recorded walks)
 docs/PORTING.md   what a Lens Studio, Android or Ray-Ban port implements, and its acceptance test
 sw.js + offline.json   offline cache of the app and the whole package
-content/<tour>/        tour.json, map.json, audio/, traces/
+content/<tour>/        tour.json, map.json, live.json, audio/, scenes/, traces/ (one folder per site)
+templates/new-site/    what tools/new_site.py copies for a new site
 tools/        build_map.py, make_narration.py, build_offline.py, vendor_three.mjs,
               build_figures.mjs (USDZ export, orientation views, throttled load time)
 test/         node:test on the TypeScript source (Node strips types), headless

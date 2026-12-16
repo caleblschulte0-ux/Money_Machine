@@ -19,6 +19,7 @@
 import * as THREE from "three";
 
 import type { FigureView, StageView } from "../core/anchoring.ts";
+import { HoldCheck } from "../core/holdcheck.ts";
 import { ARRIVE_BLEND_S, arrivalWalk, FIGURES, figureById, type FigureInfo } from "../core/figures.ts";
 import { compassWord, distance } from "../core/geo.ts";
 import { HeadingFilter } from "../core/heading.ts";
@@ -59,6 +60,24 @@ const pilot = (): Promise<PilotLog | null> =>
     .then((t) => makePilot((t as { id: string }).id))
     .catch(() => null));
 const countAr = (r: ArResult): void => void pilot().then((p) => p?.ar(r));
+// each placed figure's first 20 seconds: did it stay put (src/core/holdcheck.ts)
+const holdCheck = new HoldCheck();
+const watchHold = (stage: StageView): void => {
+  for (const v of holdCheck.frame(performance.now(), stage.quality, stage.figures))
+    void pilot().then((p) => p?.held(v.result, v.figure));
+};
+
+// The top link names this package's tour and opens its meeting demo.
+void fetchAssets
+  .json(BASE + "tour.json")
+  .then((t) => {
+    const go = document.getElementById("goMeeting") as HTMLAnchorElement | null;
+    const title = (t as { title?: string }).title;
+    if (!go || !title) return;
+    go.textContent = `Watch the ${title} tour, no walking`;
+    if (TOUR_ID !== "falls-park") go.href = `index.html?demo=meeting&tour=${encodeURIComponent(TOUR_ID)}`;
+  })
+  .catch(() => {});
 const LOOK = lookOptions(params);
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string): T => {
@@ -503,6 +522,7 @@ async function startTest(): Promise<void> {
           counted = true;
           countAr("anchored");
         }
+        watchHold(fv.stage);
         look.light.placeSun(fv.northYaw, fix?.pos ?? null, Date.now());
         layer.draw(fv.stage.figures);
         const shown = noteText && noteText.until > performance.now() ? noteText.text : null;
@@ -708,6 +728,7 @@ async function startTour(where: "here" | "park", ar: boolean): Promise<void> {
           counted = true;
           countAr("anchored");
         }
+        watchHold(fv.stage);
         look.light.placeSun(fv.northYaw, st.pos, Date.now());
         layer.draw(fv.stage.figures);
         // the stop's scene stands in the world beside the landmark, like the figure

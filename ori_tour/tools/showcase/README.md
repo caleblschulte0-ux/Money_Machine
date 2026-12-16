@@ -16,5 +16,5 @@ here ships to phones: the app's figures are `assets/figures/`.
 
 Every composite is a mock-up and must be labelled as one ("render composited
 over ORI footage, not a photo of the app"). Backdrops used so far are ORI's
-own: `assets/sim-backdrop.jpg` (ORI's Falls Park promo footage) and the mill
+own: `content/falls-park/backdrop.jpg` (ORI's Falls Park promo footage) and the mill
 scene illustration (`content/falls-park/scenes/`).

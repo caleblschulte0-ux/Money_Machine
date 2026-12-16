@@ -14,8 +14,10 @@
     "still_below_mps": 0.7,
     "still_for_seconds": 2,
     "keep_lower_field_clear": true,
-    "note": "While walking the tour is audio only. Stops sit on paths, away from the water's edge."
+    "note": "While walking the tour is audio only. Stops sit on paths, away from the water's edge.",
+    "intro": "Stay on the paved paths and watch your footing. Look up from the screen while you walk, and keep back from the water's edge."
   },
+  "backdrop": "backdrop.jpg",
   "start": {
     "name": "Viewing Tower",
     "position": {

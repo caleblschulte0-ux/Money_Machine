@@ -24,6 +24,9 @@ export function validateTour(input) {
             errs.push(`${k} missing`);
     if (!isObj(t.start) || !isLatLon(t.start.position))
         errs.push("start.position missing or invalid");
+    for (const k of ["backdrop", "sample"])
+        if (t[k] !== undefined && !isStr(t[k]))
+            errs.push(`${k} must be text`);
     const safety = isObj(t.safety) ? t.safety : {};
     if (typeof safety.pictures_only_when_still !== "boolean")
         errs.push("safety.pictures_only_when_still missing");

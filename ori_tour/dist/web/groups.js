@@ -7,7 +7,8 @@
 // The groups are simulated walkers on the real route with the real narration;
 // on glasses the same plan runs from the devices' shared positions.
 import { conflicts, encounters, plan, playheadAt, positionAt, schedule, segmentFromCues, speakingAt, tourRoute, } from "../core/groupaudio.js";
-const BASE = "content/falls-park/";
+const TOUR_ID = (new URLSearchParams(location.search).get("tour") ?? "falls-park").replace(/[^\w-]/g, "");
+const BASE = `content/${TOUR_ID}/`;
 const HORIZON = 1300;
 const STEP = 0.5;
 const COLOURS = ["#ffbe5a", "#6cc2c9"];

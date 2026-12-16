@@ -24,7 +24,8 @@ import {
 } from "../core/groupaudio.ts";
 import type { CaptionCue, Tour, TourMap } from "../core/types.ts";
 
-const BASE = "content/falls-park/";
+const TOUR_ID = (new URLSearchParams(location.search).get("tour") ?? "falls-park").replace(/[^\w-]/g, "");
+const BASE = `content/${TOUR_ID}/`;
 const HORIZON = 1300;
 const STEP = 0.5;
 const COLOURS = ["#ffbe5a", "#6cc2c9"];

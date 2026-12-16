@@ -149,6 +149,14 @@ export class PilotLog {
         this.save(c);
         this.emit({ event: "ar", result, mode: this.mode ?? undefined, platform: this.platform });
     }
+    /** A placed figure's 20-second verdict (holdcheck.ts). */
+    held(result, figure) {
+        const c = this.counts();
+        const h = (c.held ??= {});
+        h[result] = (h[result] ?? 0) + 1;
+        this.save(c);
+        this.emit({ event: "held", held: result, figure, mode: this.mode ?? undefined, platform: this.platform });
+    }
     /** Optional words from the visitor. Empty feedback is not kept. Returns what was kept. */
     feedback(raw) {
         const f = {
@@ -189,6 +197,8 @@ export class PilotLog {
         rows.push(["recommend", "yes", String(c.recommend.yes)], ["recommend", "no", String(c.recommend.no)]);
         for (const [r, n] of Object.entries(c.ar ?? {}))
             rows.push(["figure", r, String(n)]);
+        for (const [r, n] of Object.entries(c.held ?? {}))
+            rows.push(["figure first 20 s", r, String(n)]);
         for (const [sgn, n] of Object.entries(c.signs ?? {}))
             rows.push(["park start from sign", sgn, String(n)]);
         const q = (x) => (/[",\n]/.test(x) ? `"${x.replace(/"/g, '""')}"` : x);

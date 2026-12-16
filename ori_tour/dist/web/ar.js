@@ -16,6 +16,7 @@
 //                                   Apple's AR Quick Look with that figure.
 //   anything else                -> the figure turns on screen.
 import * as THREE from "three";
+import { HoldCheck } from "../core/holdcheck.js";
 import { ARRIVE_BLEND_S, arrivalWalk, FIGURES, figureById } from "../core/figures.js";
 import { compassWord, distance } from "../core/geo.js";
 import { HeadingFilter } from "../core/heading.js";
@@ -49,6 +50,25 @@ const pilot = () => (pilotP ??= fetchAssets
     .then((t) => makePilot(t.id))
     .catch(() => null));
 const countAr = (r) => void pilot().then((p) => p?.ar(r));
+// each placed figure's first 20 seconds: did it stay put (src/core/holdcheck.ts)
+const holdCheck = new HoldCheck();
+const watchHold = (stage) => {
+    for (const v of holdCheck.frame(performance.now(), stage.quality, stage.figures))
+        void pilot().then((p) => p?.held(v.result, v.figure));
+};
+// The top link names this package's tour and opens its meeting demo.
+void fetchAssets
+    .json(BASE + "tour.json")
+    .then((t) => {
+    const go = document.getElementById("goMeeting");
+    const title = t.title;
+    if (!go || !title)
+        return;
+    go.textContent = `Watch the ${title} tour, no walking`;
+    if (TOUR_ID !== "falls-park")
+        go.href = `index.html?demo=meeting&tour=${encodeURIComponent(TOUR_ID)}`;
+})
+    .catch(() => { });
 const LOOK = lookOptions(params);
 const $ = (id) => {
     const el = document.getElementById(id);
@@ -441,6 +461,7 @@ async function startTest() {
                 counted = true;
                 countAr("anchored");
             }
+            watchHold(fv.stage);
             look.light.placeSun(fv.northYaw, fix?.pos ?? null, Date.now());
             layer.draw(fv.stage.figures);
             const shown = noteText && noteText.until > performance.now() ? noteText.text : null;
@@ -651,6 +672,7 @@ async function startTour(where, ar) {
                 counted = true;
                 countAr("anchored");
             }
+            watchHold(fv.stage);
             look.light.placeSun(fv.northYaw, st.pos, Date.now());
             layer.draw(fv.stage.figures);
             // the stop's scene stands in the world beside the landmark, like the figure

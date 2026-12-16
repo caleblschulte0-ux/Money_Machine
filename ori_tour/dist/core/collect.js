@@ -13,7 +13,8 @@ import { FEEDBACK_TEXT_MAX, PILOT_SCHEMA } from "./pilot.js";
 export const COLLECT_TZ = "America/Chicago";
 /** Largest request body accepted, bytes. A real event is a few hundred. */
 export const COLLECT_MAX_BYTES = 4096;
-const EVENTS = new Set(["opened", "started", "reached", "completed", "rated", "recommend", "ar", "feedback"]);
+const EVENTS = new Set(["opened", "started", "reached", "completed", "rated", "recommend", "ar", "held", "feedback"]);
+const HELD = new Set(["held", "moved", "lost"]);
 const MODES = new Set(["park", "here", "meeting", "sim", "replay"]);
 const PLATFORMS = new Set(["ios", "android", "other"]);
 const AR = new Set(["anchored", "quicklook", "fell-back"]);
@@ -83,6 +84,13 @@ export function acceptEvent(raw, at, tours = new Set()) {
             if (typeof r.result !== "string" || !AR.has(r.result))
                 return null;
             e.result = r.result;
+            break;
+        case "held":
+            if (typeof r.held !== "string" || !HELD.has(r.held))
+                return null;
+            e.held = r.held;
+            if (typeof r.figure === "string" && ID.test(r.figure))
+                e.figure = r.figure;
             break;
         case "feedback": {
             const f = r.feedback;

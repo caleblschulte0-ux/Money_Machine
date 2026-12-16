@@ -86,6 +86,18 @@ async function main(): Promise<void> {
   display.hud = params.get("hud") === "1";
   $("chipEdits").hidden = !editsApplied;
 
+  document.title = `${tour.title} tour`;
+  if (tour.backdrop)
+    document.body.style.setProperty("--backdrop", `url("${new URL(BASE + tour.backdrop, location.href).href}")`);
+  if (tour.sample) {
+    const flag = document.createElement("div");
+    flag.className = "sample-flag";
+    flag.textContent = tour.sample;
+    const top = document.getElementById("top");
+    if (top) top.prepend(flag);
+    else document.body.prepend(flag);
+  }
+  if (tour.safety.intro) $("introSafety").textContent = tour.safety.intro;
   $("introTitle").textContent = tour.title;
   $("introSub").textContent = tour.subtitle;
   $("introStatus").textContent = tour.status;
@@ -381,7 +393,7 @@ async function main(): Promise<void> {
   const showEnd = (): void => {
     $("endSummary").textContent = endSummary(tour, map);
     const isMeeting = currentMode === "meeting";
-    $("endTitle").textContent = isMeeting ? "That's the Falls Park tour" : "You finished the tour";
+    $("endTitle").textContent = isMeeting ? `That's the ${tour.title} tour` : "You finished the tour";
     $("endMeeting").hidden = !isMeeting;
     $("endRate").hidden = isMeeting;
     $("endCard").hidden = false;
