@@ -12,13 +12,21 @@ import { join } from "node:path";
 import { test } from "node:test";
 
 import { distance } from "../src/core/geo.ts";
+import { ARRIVE_HEIGHTS, figureById } from "../src/core/figures.ts";
 import { relocate } from "../src/core/relocate.ts";
 import { compose, groundDist, toRad, vec, yawQuat, type Pose, type Vec3 } from "../src/core/space.ts";
 import { figurePosition, targetBearing } from "../src/core/tour.ts";
 import { offset } from "../src/core/geo.ts";
 import { isLevel } from "../src/core/anchoring.ts";
 import type { Tour, TourMap } from "../src/core/types.ts";
-import { createSpecsTour, lensPlacement, type SpecsTour } from "../ports/lens/runtime.ts";
+import {
+  createSpecsTour,
+  lensPlacement,
+  specsLive,
+  type SpecsFrame,
+  type SpecsTour,
+  type SpecsTourDeps,
+} from "../ports/lens/runtime.ts";
 import { FrameScheduler, seededStorage, lensStorage } from "../ports/lens/platform.ts";
 import { customHandle, customSeeds, parseCustomHandle, validateSites } from "../ports/lens/sites.ts";
 import { surfaceQuat, CM_PER_M } from "../ports/lens/convert.ts";
@@ -56,7 +64,12 @@ function trackSeconds(tour: Tour, files: Map<string, string>): Record<string, nu
   return out;
 }
 
-async function boot(specs: FakeSpecs, files: Map<string, string>, tour: Tour): Promise<SpecsTour> {
+async function boot(
+  specs: FakeSpecs,
+  files: Map<string, string>,
+  tour: Tour,
+  more: Partial<SpecsTourDeps> = {},
+): Promise<SpecsTour> {
   const tracks = new Map<string, unknown>();
   for (const s of tour.stops)
     if (s.narration.audio) tracks.set(BASE + s.narration.audio, `track:${BASE}${s.narration.audio}`);
@@ -74,6 +87,7 @@ async function boot(specs: FakeSpecs, files: Map<string, string>, tour: Tour): P
     store: specs.store,
     panel: specs.panel,
     audio: specs.audio,
+    ...more,
   });
   await rt.start();
   return rt;
@@ -84,8 +98,11 @@ interface Run {
   rt: SpecsTour;
   events: string[];
   captions: Set<string>;
-  /** real-world positions each figure was drawn at, by figure id */
+  /** real-world positions each figure's ANCHORED pose was at, by figure id */
   drawn: Map<string, Vec3[]>;
+  /** what the Lens drew each frame (walk-in pose in the real world, clip weights), by figure id */
+  shown: Map<string, { at: Vec3; anchor: Vec3; clips: Map<string, number>; walking: boolean }[]>;
+  last: SpecsFrame | null;
 }
 
 /** One Lens frame. Frames are separate turns of the event loop on a device, so promises settle between them. */
@@ -93,7 +110,20 @@ async function frame(r: Run, ms = 100): Promise<void> {
   await new Promise((resolve) => setImmediate(resolve));
   r.specs.advance(ms);
   const f = r.rt.update();
+  r.last = f;
   if (r.specs.panel.caption.text) r.captions.add(r.specs.panel.caption.text);
+  if (!f) return;
+  for (const d of f.draws) {
+    if (!d.view.visible) continue;
+    const list = r.shown.get(d.view.id) ?? [];
+    list.push({
+      at: r.specs.inWorld(d.pose),
+      anchor: r.specs.inWorld(d.view.pose),
+      clips: new Map(d.clips),
+      walking: d.walking,
+    });
+    r.shown.set(d.view.id, list);
+  }
   for (const fig of f.figures.stage.figures) {
     if (!fig.visible) continue;
     const list = r.drawn.get(fig.id) ?? [];
@@ -135,12 +165,13 @@ async function start(
   o: ConstructorParameters<typeof FakeSpecs>[1] = {},
   extra: Record<string, string> = {},
   cloud?: FakeCloud,
+  more: Partial<SpecsTourDeps> = {},
 ): Promise<Run> {
   const { files, tour } = lotFiles(extra);
   const specs = new FakeSpecs(cloud, { trackSeconds: trackSeconds(tour, files), ...o });
   specs.stand(vec(0, 0, 0), vec(0, 0, -10));
-  const rt = await boot(specs, files, tour);
-  const r: Run = { specs, rt, events: [], captions: new Set(), drawn: new Map() };
+  const rt = await boot(specs, files, tour, more);
+  const r: Run = { specs, rt, events: [], captions: new Set(), drawn: new Map(), shown: new Map(), last: null };
   rt.session.observe({ event: (e) => r.events.push(`${e.type}${"stop" in e && e.stop ? `:${e.stop.id}` : ""}`) });
   for (let i = 0; i < 30; i++) await frame(r);
   return r;
@@ -174,9 +205,11 @@ test("the whole tour plays on the fake Specs: every stop in order, narrated, cap
   assert.equal(r.specs.played.length, order.length - held.length);
   for (const s of held) assert.ok(r.captions.has(s.narration.held!), `the panel never said why ${s.id} is held`);
   // captions came from the cue files, not just the first sentence
-  const cueLines = stops.filter((s) => !s.narration.held).flatMap((s) =>
-    (JSON.parse(readFileSync(join(ROOT, s.narration.cues!), "utf8")) as { text: string }[]).map((c) => c.text),
-  );
+  const cueLines = stops
+    .filter((s) => !s.narration.held)
+    .flatMap((s) =>
+      (JSON.parse(readFileSync(join(ROOT, s.narration.cues!), "utf8")) as { text: string }[]).map((c) => c.text),
+    );
   const seen = cueLines.filter((l) => r.captions.has(l)).length;
   assert.ok(seen >= cueLines.length * 0.8, `only ${seen} of ${cueLines.length} cue lines reached the panel`);
 });
@@ -372,4 +405,101 @@ test("the committed specs-sites.json is valid and honest about what has been sca
   assert.deepEqual(raw.sites, {});
   assert.match(raw.note, /not scanned/i);
   void distance;
+});
+
+test("on Specs the mammoth walks into its spot: the anchor never moves, the drawn figure closes on it, then idles", async () => {
+  const r = await start();
+  await visit(r, "falls");
+  const frames = r.shown.get("stop:falls");
+  assert.ok(frames && frames.length > 20, "mammoth never drawn");
+  const first = frames[0]!;
+  // it starts about one figure height (3 m) behind its spot, on the ground
+  const back0 = groundDist(first.at, first.anchor);
+  assert.ok(back0 > 2.5 && back0 <= 3.01, `started ${back0.toFixed(2)} m from its spot`);
+  assert.ok(Math.abs(first.at.y - first.anchor.y) < 0.01, "the walk-in left the ground");
+  assert.equal(first.walking, true);
+  assert.equal(first.clips.get("Walk"), 1);
+  assert.equal(first.clips.get("Idle"), 0);
+  // it only ever closes on the spot, and along a straight line
+  let prev = back0;
+  for (const f of frames) {
+    const d = groundDist(f.at, f.anchor);
+    assert.ok(d <= prev + 1e-9, "the walk-in went backwards");
+    prev = d;
+  }
+  // the anchor itself never moved while it walked
+  assert.ok(spread(frames.map((f) => f.anchor)) < 0.01);
+  // it arrives ON the spot (one height at 0.17 heights a second: about 6 s) and ends in the idle
+  const last = frames.at(-1)!;
+  assert.ok(groundDist(last.at, last.anchor) < 1e-6, "never reached its spot");
+  assert.equal(last.walking, false);
+  assert.equal(last.clips.get("Idle"), 1);
+  assert.equal(last.clips.get("Walk"), 0);
+  const walkS = frames.filter((f) => f.walking).length / 10;
+  const want = ARRIVE_HEIGHTS / figureById("woolly-mammoth")!.file.walk!.heightsPerS;
+  assert.ok(Math.abs(walkS - want) < 0.3, `walked ${walkS} s, expected ${want.toFixed(1)}`);
+  // the walk blends into the idle (weights in between for a moment), never a snap
+  assert.ok(frames.some((f) => !f.walking && (f.clips.get("Idle") ?? 0) > 0 && (f.clips.get("Idle") ?? 0) < 1));
+});
+
+test("on Specs a figure with no walk clip just stands in its idle, and walkIn: false turns the walk off", async () => {
+  const r = await start();
+  for (const s of r.rt.session.tour.stops) await visit(r, s.id);
+  const settler = r.shown.get("stop:mill");
+  assert.ok(settler && settler.length > 10, "settler never drawn");
+  for (const f of settler) {
+    assert.ok(groundDist(f.at, f.anchor) < 1e-6);
+    assert.equal(f.clips.get("Idle"), 1);
+    assert.equal(f.clips.has("Walk"), false);
+  }
+  const still = await start({}, {}, undefined, { walkIn: false });
+  await visit(still, "falls");
+  const m = still.shown.get("stop:falls")!;
+  assert.ok(m.every((f) => groundDist(f.at, f.anchor) < 1e-6 && !f.walking && f.clips.get("Idle") === 1));
+});
+
+test("the same-day switch on Specs: a closed stop is passed over, a closed tour does not start", async () => {
+  const closedFalls = {
+    schema: "ori.live/1",
+    tour_open: true,
+    closed_stops: [{ id: "falls", message: "Closed for ice." }],
+  };
+  const r = await start({}, {}, undefined, { live: closedFalls });
+  assert.deepEqual([...r.rt.live.closed.keys()], ["falls"]);
+  for (const s of r.rt.session.tour.stops) await visit(r, s.id, 60);
+  assert.ok(!r.events.includes("narrate:falls"), r.events.join(", "));
+  assert.equal(r.shown.get("stop:falls"), undefined, "a closed stop's figure was drawn");
+  assert.ok(r.events.includes("narrate:mill"));
+
+  const shut = { schema: "ori.live/1", tour_open: false, message: "The park is closed for a storm." };
+  const c = await start({}, {}, undefined, { live: shut });
+  assert.equal(c.rt.live.open, false);
+  for (let i = 0; i < 20; i++) await frame(c);
+  assert.equal(c.last, null);
+  assert.equal(c.specs.panel.title.text, "The park is closed for a storm.");
+  assert.equal(c.specs.played.length, 0);
+});
+
+test("the switch on Specs falls back: network, then the last good copy, then the bundled copy; a broken one never closes", () => {
+  const tour = lotFiles().tour;
+  const store = new Map<string, string>();
+  const storage = {
+    get: (k: string) => store.get(k) ?? null,
+    set: (k: string, v: string) => void store.set(k, v),
+    remove: (k: string) => void store.delete(k),
+  };
+  const bundledOpen = JSON.stringify({ schema: "ori.live/1", tour_open: true });
+  // nothing anywhere: open
+  assert.equal(specsLive(tour, undefined, storage).open, true);
+  // a good network copy wins and is kept
+  const shut = { schema: "ori.live/1", tour_open: false, message: "Closed." };
+  assert.equal(specsLive(tour, shut, storage, bundledOpen).open, false);
+  // no signal: the last good copy, not the bundled one
+  assert.equal(specsLive(tour, undefined, storage, bundledOpen).open, false);
+  // a broken network copy is ignored: still the last good one
+  assert.equal(specsLive(tour, { tour_open: "nope" }, storage, bundledOpen).open, false);
+  // a fresh pair with no memory uses the bundled copy
+  store.clear();
+  assert.equal(specsLive(tour, { broken: true }, storage, bundledOpen).open, true);
+  assert.equal(specsLive(tour, undefined, storage, "{not json").open, true);
 });

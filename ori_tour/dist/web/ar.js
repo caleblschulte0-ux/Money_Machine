@@ -16,7 +16,7 @@
 //                                   Apple's AR Quick Look with that figure.
 //   anything else                -> the figure turns on screen.
 import * as THREE from "three";
-import { ARRIVE_BLEND_S, arrivalWalk, FIGURES, figureById } from "../core/figures.js";
+import { FIGURES, figureById } from "../core/figures.js";
 import { compassWord, distance } from "../core/geo.js";
 import { HeadingFilter } from "../core/heading.js";
 import { relocate } from "../core/relocate.js";
@@ -27,7 +27,7 @@ import { TestPoints } from "../core/testpoints.js";
 import { siteAt, stopFigureId, TourFigures, tourSites } from "../core/tourfigures.js";
 import { WebAudio } from "./audio.js";
 import { CardLayer } from "./card3d.js";
-import { contactShadow, loadFigure } from "./figures3d.js";
+import { contactShadow, loadFigure, stepArrival } from "./figures3d.js";
 import { attachSplatRenderer, useSplats } from "./splat3d.js";
 import { DepthOcclusion, lookOptions, SceneLight, setUpRenderer, shadowCatcher } from "./look.js";
 import { browserStorage, fetchAssets, intervalScheduler, wallClock } from "./platform.js";
@@ -90,34 +90,6 @@ async function figureNode(info, scale, holder, occlusion = null) {
     if (loaded.node.userData.splat)
         await attachSplatRenderer(holder);
     return loaded;
-}
-/**
- * Walking in (src/core/figures.ts arrivalWalk): the model starts one height
- * behind its anchored spot, plays its walk and steps forward onto the spot,
- * then blends into the idle. Only the model moves; its shadow and the anchor
- * stay on the spot. Returns false once it has arrived.
- */
-function stepArrival(info, scale, loaded, bornMs, nowMs, walking) {
-    const walk = loaded.actions?.walk ?? null;
-    if (!walk)
-        return false;
-    const a = arrivalWalk(info, scale, (nowMs - bornMs) / 1000);
-    // figures face -z (fitToSize), so "behind" is +z
-    loaded.node.position.z = a.backM;
-    if (a.walking && !walking) {
-        loaded.actions?.idle?.stop();
-        walk.reset().play();
-    }
-    if (!a.walking && walking) {
-        const idle = loaded.actions?.idle;
-        if (idle) {
-            idle.reset().play();
-            walk.crossFadeTo(idle, ARRIVE_BLEND_S, false);
-        }
-        else
-            walk.fadeOut(ARRIVE_BLEND_S);
-    }
-    return a.walking;
 }
 /** The figures of a stage, kept in a three.js scene, lit and shadowed by `look`. */
 class FigureLayer {

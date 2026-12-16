@@ -7,7 +7,7 @@
 //
 //   Scripts/core/       src/core, as is, import paths made extensionless ("./geo.ts" -> "./geo")
 //   Scripts/lens/       ports/lens (the Specs adapters) and lens/component/OriTour.ts (the component)
-//   Content/<tour>/     tour.json, map.json, caption cues and narration audio
+//   Content/<tour>/     tour.json, map.json, live.json (the same-day switch), caption cues and narration audio
 //   Content/config/     specs-sites.json (Custom Location IDs, empty until someone scans the park)
 //   Figures/            each figure the tour uses, as a plain glb (meshopt compression and
 //                       quantization removed: Lens Studio's importer is not known to read them)
@@ -83,8 +83,16 @@ async function main() {
   mkdirSync(join(C, tourId, "audio"), { recursive: true });
   copyFileSync(join(pkg, "tour.json"), join(C, tourId, "tour.json"));
   copyFileSync(join(pkg, "map.json"), join(C, tourId, "map.json"));
+  // the same-day switch, bundled as the fallback for a pair with no signal and no memory of one
+  if (existsSync(join(pkg, "live.json"))) {
+    copyFileSync(join(pkg, "live.json"), join(C, tourId, "live.json"));
+    textPaths.push(`${base}live.json`);
+  }
   for (const s of tour.stops) {
     const n = s.narration;
+    // a held narration (the Dakota stop, pending THPO review) never plays on any device,
+    // so its draft words and audio are not put in the Lens at all
+    if (n.held) continue;
     if (n.cues) {
       copyFileSync(join(pkg, n.cues), join(C, tourId, n.cues));
       textPaths.push(base + n.cues);
@@ -123,7 +131,12 @@ async function main() {
       id,
       file: relative(out, dst),
       heightM: f.heightM,
-      frontYawDeg: f.frontYawDeg ?? 0,
+      frontYawDeg: f.file.frontYawDeg ?? 0,
+      // the coat the web port grows (glasses-safe colours); a Lens shell-fur material would use the same numbers
+      fur: f.file.fur ?? null,
+      // clip names the AnimationPlayer must use (as in the glb), or null
+      idleClip: f.file.idleClip ?? null,
+      walkClip: f.file.walk?.clip ?? null,
       credit: f.credit,
     });
   }
@@ -156,7 +169,9 @@ checker reports in \`Scripts/lens/component/OriTour.ts\`.
 1. Lens Studio 5.25 or later, a new **Specs** project. Copy this folder into its \`Assets/\`.
 2. Import \`Figures/*.glb\`. Make each a prefab at true size: feet at y = 0, front to -z,
    height in metres x 100 (Lens Studio works in centimetres):
-${m.figures.map((f) => `   - \`${f.id}\`: ${f.heightM} m tall, front turned ${f.frontYawDeg} degrees. Credit: ${f.credit}`).join("\n")}
+${m.figures.map((f) => `   - \`${f.id}\`: ${f.heightM} m tall, front turned ${f.frontYawDeg} degrees. Clips: ${[f.idleClip, f.walkClip].filter(Boolean).join(", ") || "none"}. Credit: ${f.credit}`).join("\n")}
+   Give each prefab an **Animation Player** holding its clips under exactly those names (Idle first, Walk
+   after it), autoplay off: OriTour starts them and blends the walk into the idle by clip weight.
 3. Make a SceneObject "ORI" and add the **OriTour** script component. Fill its inputs:
    - camera: the Specs camera object
    - panel, panelTitle, panelDetail, panelCaption: a small panel with three Text components,
@@ -167,6 +182,9 @@ ${m.figures.map((f) => `   - \`${f.id}\`: ${f.heightM} m tall, front turned ${f.
    - figurePrefabs / figureIds: ${m.figureIds.map((p) => `\`${p}\``).join(", ")}
    - cardPrefab: a panel with Text children named Kicker, Title, Body, Flag (about 1.4 m wide)
    - locatedAt / locationIds: empty until Falls Park is scanned (Content/config/specs-sites.json)
+   - liveUrl: the hosted \`${m.tourBase}live.json\` (the same-day switch), or empty to use the bundled copy;
+     needs the Internet Module
+   - walkIn: on (the mammoth walks into its spot when first shown)
 4. Wire a pinch (an Interaction Kit button, or a pinch on nothing) to \`OriTour.onPinch()\`.
 5. Project settings: location (Raw Location module), World Query, Anchors. Pair the Specs app,
    allow location, have internet.

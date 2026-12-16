@@ -15,6 +15,7 @@ import { loadTour } from "../../src/core/tour.ts";
 import { TourFigures, tourSites } from "../../src/core/tourfigures.ts";
 import type { CaptionCue, Tour } from "../../src/core/types.ts";
 import { GlassesLoop, type GlassesFrame } from "../../src/core/glassesloop.ts";
+import { liveState, OPEN, type LiveState } from "../../src/core/live.ts";
 import { LensAudio } from "./audio.ts";
 import { toLensUnits } from "./convert.ts";
 import { LensDisplay, type LensPanel } from "./display.ts";
@@ -30,6 +31,7 @@ import type {
   LensVec3,
 } from "./lens.ts";
 import { bundledAssets, FrameScheduler, lensClock, lensStorage, seededStorage } from "./platform.ts";
+import { FigureMotion, type FigureDraw } from "./motion.ts";
 import { LensHeadingSource, LensLocationSource } from "./sensors.ts";
 import { customSeeds, validateSites, type CustomSite } from "./sites.ts";
 import { LensWorldTracker } from "./tracker.ts";
@@ -61,6 +63,19 @@ export interface SpecsTourDeps {
   audio: LensAudioComponent;
   /** Custom Location sites by stop id; default: the bundled config/specs-sites.json. */
   sites?: Readonly<Record<string, CustomSite>>;
+  /**
+   * The same-day switch (src/core/live.ts) as just fetched from the network,
+   * or undefined with no signal. Falls back to the last good one this pair
+   * saw, then the copy bundled in the Lens. A broken file is ignored.
+   */
+  live?: unknown;
+  /** Figures walk into their spot when first shown (default true). */
+  walkIn?: boolean;
+}
+
+/** One frame on Specs: the glasses frame plus each figure as it is drawn (walk-in, clip weights). */
+export interface SpecsFrame extends GlassesFrame {
+  draws: FigureDraw[];
 }
 
 export interface SpecsTour {
@@ -70,10 +85,12 @@ export interface SpecsTour {
   display: LensDisplay;
   storage: Storage;
   clock: Clock;
-  /** Start sensors and the tour (after the Lens has started). */
-  start(): Promise<void>;
-  /** Once per frame: timers, tracking, figures, card, panel. Returns what to draw. */
-  update(): GlassesFrame;
+  /** The same-day switch in force: closed stops are passed over; a closed tour does not start. */
+  live: LiveState;
+  /** Start sensors and the tour (after the Lens has started). False: the tour is closed today. */
+  start(): Promise<boolean>;
+  /** Once per frame: timers, tracking, figures, card, panel. Returns what to draw; null before start or when closed. */
+  update(): SpecsFrame | null;
   /** A pinch on nothing in particular: place the figure, or show the scene. */
   select(): Promise<"placed" | "forced" | "nothing">;
   stop(): void;
@@ -113,6 +130,7 @@ export async function createSpecsTour(d: SpecsTourDeps): Promise<SpecsTour> {
     sites = (raw as { sites: Record<string, CustomSite> }).sites;
   }
   const storage = seededStorage(lensStorage(d.store), customSeeds(storageKey, sites ?? {}));
+  const live = specsLive(tour, d.live, storage, d.files.get(`${d.base}live.json`));
 
   const cueCache = new Map<string, CaptionCue[] | null>();
   const audio = new LensAudio({
@@ -130,7 +148,15 @@ export async function createSpecsTour(d: SpecsTourDeps): Promise<SpecsTour> {
     scheduler,
   });
   const display = new LensDisplay(d.panel, clock);
-  const session = new TourSession(tour, { clock, scheduler, audio, display }, { requireFacing: true, hasMap: false });
+  const session = new TourSession(
+    tour,
+    { clock, scheduler, audio, display },
+    {
+      requireFacing: true,
+      hasMap: false,
+      closed: new Set(live.closed.keys()),
+    },
+  );
   const tracker = new LensWorldTracker({
     camera: d.camera,
     clock,
@@ -141,6 +167,8 @@ export async function createSpecsTour(d: SpecsTourDeps): Promise<SpecsTour> {
   });
   const figures = new TourFigures(tracker, tourSites(tour), { storage, storageKey, device: "glasses" });
   const loop = new GlassesLoop(session, figures);
+  const motion = new FigureMotion(clock, { walkIn: d.walkIn });
+  let running = false;
 
   return {
     session,
@@ -149,18 +177,30 @@ export async function createSpecsTour(d: SpecsTourDeps): Promise<SpecsTour> {
     display,
     storage,
     clock,
+    live,
     async start() {
+      if (!live.open) {
+        display.notify(live.message ?? "The tour is closed today.");
+        return false;
+      }
+      running = true;
       await tracker.start(() => {});
       await session.start({
         location: new LensLocationSource(d.location, clock, scheduler),
         heading: new LensHeadingSource(d.location, d.headingOf, clock, d.flipHeading ?? false),
       });
+      return true;
     },
     update() {
       scheduler.tick();
+      if (!running) {
+        const closed = !live.open ? (live.message ?? "The tour is closed today.") : "";
+        display.draw({ title: closed, detail: "", caption: "", arrow: null, visible: closed !== "" });
+        return null;
+      }
       const f = loop.frame(tracker.frame());
       display.draw(f.hud);
-      return f;
+      return { ...f, draws: motion.update(f.figures.stage.figures) };
     },
     select: () => loop.select(),
     stop() {
@@ -168,4 +208,28 @@ export async function createSpecsTour(d: SpecsTourDeps): Promise<SpecsTour> {
       session.stop();
     },
   };
+}
+
+/**
+ * The switch in force on this pair: the network copy if it is good (and kept
+ * as the last good one), else the last good one, else the bundled copy, else
+ * open. Mirrors the web port (src/web/liveweb.ts).
+ */
+export function specsLive(tour: Tour, fetched: unknown, storage: Storage, bundled?: string): LiveState {
+  const key = `ori.live:${tour.id}`;
+  const fresh = fetched === undefined ? null : liveState(tour, fetched);
+  if (fresh) {
+    storage.set(key, JSON.stringify(fetched));
+    return fresh;
+  }
+  for (const text of [storage.get(key), bundled]) {
+    if (!text) continue;
+    try {
+      const st = liveState(tour, JSON.parse(text) as unknown);
+      if (st) return st;
+    } catch {
+      /* a broken copy is skipped, never read as closed */
+    }
+  }
+  return OPEN;
 }

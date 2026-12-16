@@ -30,6 +30,9 @@ declare class mat4 {
 
 interface LensEventRegistration {
   bind(cb: (...args: any[]) => void): void;
+  /** DelayedCallbackEvent: fire after this many seconds. */
+  reset(seconds: number): void;
+  enabled: boolean;
 }
 interface Transform {
   getWorldPosition(): vec3;
@@ -96,4 +99,20 @@ declare const global: {
 declare class BaseScriptComponent {
   createEvent(type: string): LensEventRegistration;
   getSceneObject(): SceneObject;
+}
+
+// Animation (Snap: AnimationPlayer API page, checked 2026-12-16)
+interface AnimationClip {
+  name: string;
+  weight: number;
+}
+interface AnimationPlayer {
+  getClip(name: string): AnimationClip | null;
+  getClipIsPlaying(name: string): boolean;
+  playClipAt(name: string, time: number): void;
+  stopClip(name: string): void;
+}
+// Internet Module fetch (Lens Studio 5)
+declare class Request {
+  constructor(url: string, init?: { method?: string });
 }

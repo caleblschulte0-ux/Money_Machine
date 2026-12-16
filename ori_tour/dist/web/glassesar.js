@@ -10,9 +10,10 @@
 // SceneCards) through the shared glasses frame loop (core/glassesloop.ts);
 // what changes on glasses is only the drawing: the guide line and captions go
 // on a small panel in the scene (hud3d.ts), a pinch is the tap, antialiasing
-// is off (Snap: it can stop an experience on memory), and the figure wears no
-// fur and no splat (both cost memory the glasses do not have; turn fur on
-// with ?fur=on to measure it).
+// is off (Snap: it can stop an experience on memory), and the figure wears a
+// light coat (?fur=lite: a few shells of the glasses-safe colours, not the
+// phone's sixteen; ?fur=off for none, ?fur=on for the full coat) and no splat.
+// A figure with a walk clip walks into its spot when it is put down.
 //
 // Nothing here has run on a pair of Specs or Android XR glasses. The open
 // questions are in docs/GLASSES_PORT.md: whether Specs' browser gives a web
@@ -28,7 +29,7 @@ import { loadTour } from "../core/tour.js";
 import { TourFigures, tourSites } from "../core/tourfigures.js";
 import { WebAudio } from "./audio.js";
 import { CardLayer } from "./card3d.js";
-import { contactShadow, loadFigure } from "./figures3d.js";
+import { contactShadow, loadFigure, stepArrival } from "./figures3d.js";
 import { HudPanel } from "./hud3d.js";
 import { browserStorage, fetchAssets, intervalScheduler, wallClock } from "./platform.js";
 import { AccelerometerSource, CompassSource, GeolocationSource, settleFix } from "./sensors.js";
@@ -57,7 +58,6 @@ function lights(scene) {
     sun.position.set(3, 8, 2);
     scene.add(sun);
 }
-/** The figures of the stage in the scene. */
 class Figures {
     nodes = new Map();
     last = performance.now();
@@ -72,7 +72,7 @@ class Figures {
             let n = this.nodes.get(f.id);
             if (!n) {
                 const holder = new THREE.Group();
-                const entry = { holder, mixer: null };
+                const entry = { holder, mixer: null, walkIn: null };
                 const info = figureById(f.model);
                 if (info) {
                     const r = info.footprintM * f.scale;
@@ -80,6 +80,9 @@ class Figures {
                     void loadFigure(info, f.scale).then((l) => {
                         holder.add(l.node);
                         entry.mixer = l.mixer;
+                        // each time a figure is put down it walks into its spot, as on the phone (?walkin=off)
+                        if (l.actions?.walk && params.get("walkin") !== "off")
+                            entry.walkIn = { info, scale: f.scale, loaded: l, born: performance.now(), walking: false };
                     });
                 }
                 this.scene.add(holder);
@@ -99,8 +102,15 @@ class Figures {
         const now = performance.now();
         const dt = Math.min((now - this.last) / 1000, 0.1);
         this.last = now;
-        for (const n of this.nodes.values())
+        for (const n of this.nodes.values()) {
+            const w = n.walkIn;
+            if (w) {
+                w.walking = stepArrival(w.info, w.scale, w.loaded, w.born, now, w.walking);
+                if (!w.walking && now - w.born > 1000)
+                    n.walkIn = null;
+            }
             n.mixer?.update(dt);
+        }
     }
     clear() {
         for (const n of this.nodes.values())

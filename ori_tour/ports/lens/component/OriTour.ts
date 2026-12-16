@@ -11,6 +11,7 @@
 // what it reports (docs/GLASSES_PORT.md, "first hour").
 
 import { createSpecsTour, lensPlacement, type SpecsTour } from "../runtime.ts";
+import type { FigureDraw } from "../motion.ts";
 import type {
   LensAnchor,
   LensAnchorSession,
@@ -20,7 +21,6 @@ import type {
   LensTrackedAnchor,
   LensVec3,
 } from "../lens.ts";
-import type { FigureView } from "../../../src/core/anchoring.ts";
 import type { SceneCardView } from "../../../src/core/scenecard.ts";
 
 // Declares the location permission (Snap: "permission declaration, top of script").
@@ -56,6 +56,14 @@ export class OriTour extends BaseScriptComponent {
   @input tourBase: string = "content/falls-park/";
   /** First device run: set if turning right makes the compass heading go down. */
   @input flipHeading: boolean = false;
+  /**
+   * Where the same-day switch is published (the package's live.json on the
+   * hosted site), or "" to use only the copy bundled in the Lens. Needs the
+   * Internet Module; with no signal the last good copy is used.
+   */
+  @input liveUrl: string = "";
+  /** Figures walk into their spot when first shown. */
+  @input walkIn: boolean = true;
 
   private tour: SpecsTour | null = null;
   private readonly figures = new Map<string, SceneObject>();
@@ -94,6 +102,7 @@ export class OriTour extends BaseScriptComponent {
       if (t) tracks.set(p, t);
     });
 
+    const live = await this.fetchLive();
     this.tour = await createSpecsTour({
       nowMs: () => getTime() * 1000,
       base: this.tourBase,
@@ -119,21 +128,44 @@ export class OriTour extends BaseScriptComponent {
         setEnabled: (on) => (this.panel.enabled = on),
       },
       audio: this.narration,
+      live,
+      walkIn: this.walkIn,
     });
     await this.tour.start();
+  }
+
+  /** The switch from the network, or undefined (no URL, no signal, or no answer in 4 s). */
+  private async fetchLive(): Promise<unknown> {
+    if (!this.liveUrl) return undefined;
+    const timeout = new Promise<undefined>((done) => {
+      const ev = this.createEvent("DelayedCallbackEvent");
+      ev.bind(() => done(undefined));
+      ev.reset(4);
+    });
+    const get = (async (): Promise<unknown> => {
+      try {
+        const internet = require("LensStudio:InternetModule");
+        const res = await internet.fetch(new Request(this.liveUrl, { method: "GET" }));
+        return res.status === 200 ? await res.json() : undefined;
+      } catch {
+        return undefined;
+      }
+    })();
+    return Promise.race([get, timeout]);
   }
 
   private frame(): void {
     const t = this.tour;
     if (!t) return;
     const f = t.update();
-    this.drawFigures(f.figures.stage.figures);
-    this.drawCard(f.card);
+    this.drawFigures(f?.draws ?? []);
+    this.drawCard(f?.card ?? null);
   }
 
-  private drawFigures(views: readonly FigureView[]): void {
+  private drawFigures(draws: readonly FigureDraw[]): void {
     const seen = new Set<string>();
-    for (const v of views) {
+    for (const d of draws) {
+      const v = d.view;
       seen.add(v.id);
       let obj = this.figures.get(v.id);
       if (!obj) {
@@ -142,18 +174,38 @@ export class OriTour extends BaseScriptComponent {
         obj = prefab.instantiate(null);
         this.figures.set(v.id, obj);
       }
-      const p = lensPlacement(v.pose);
+      // the walk-in: drawn behind its spot and closing on it; the anchor never moves
+      const p = lensPlacement(d.pose);
       const tr = obj.getTransform();
       tr.setWorldPosition(v3(p.position));
       tr.setWorldRotation(q4(p.rotation));
       tr.setLocalScale(new vec3(v.scale, v.scale, v.scale));
       obj.enabled = v.visible;
+      this.playClips(obj, d.clips);
     }
     for (const [id, obj] of this.figures)
       if (!seen.has(id)) {
         obj.destroy();
         this.figures.delete(id);
       }
+  }
+
+  /**
+   * Clip weights on the figure's AnimationPlayer (the glb's "Idle" and "Walk"
+   * clips, named the same in the Animation Player). A clip is started once and
+   * then only its weight changes, so the walk blends into the idle.
+   */
+  private playClips(obj: SceneObject, clips: ReadonlyMap<string, number>): void {
+    if (!clips.size) return;
+    const player = findPlayer(obj);
+    if (!player) return;
+    for (const [name, w] of clips) {
+      const clip = player.getClip(name);
+      if (!clip) continue;
+      if (w > 0 && !player.getClipIsPlaying(name)) player.playClipAt(name, 0);
+      clip.weight = w;
+      if (w <= 0 && player.getClipIsPlaying(name)) player.stopClip(name);
+    }
   }
 
   private drawCard(view: SceneCardView | null): void {
@@ -246,4 +298,15 @@ export class OriTour extends BaseScriptComponent {
       return undefined;
     }
   }
+}
+
+/** The AnimationPlayer on a figure prefab or the first child that has one. */
+function findPlayer(obj: SceneObject): AnimationPlayer | null {
+  const own = obj.getComponent("Component.AnimationPlayer") as AnimationPlayer | null;
+  if (own) return own;
+  for (let i = 0; i < obj.getChildrenCount(); i++) {
+    const p = findPlayer(obj.getChild(i));
+    if (p) return p;
+  }
+  return null;
 }

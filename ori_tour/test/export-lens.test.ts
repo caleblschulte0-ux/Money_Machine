@@ -28,7 +28,7 @@ const walk = (dir: string): string[] =>
     return statSync(p).isDirectory() ? walk(p) : [p];
   });
 
-test("the Lens export is self-contained and type-checks on its own", () => {
+test("the Lens export is self-contained and type-checks on its own", async () => {
   const out = mkdtempSync(join(tmpdir(), "ori-lens-"));
   try {
     const r = spawnSync(process.execPath, [join(ROOT, "tools", "export_lens.mjs"), "--out", out, "--no-figures"], {
@@ -39,11 +39,32 @@ test("the Lens export is self-contained and type-checks on its own", () => {
       textPaths: string[];
       trackPaths: string[];
       figureIds: string[];
+      figures: { id: string; frontYawDeg: number; idleClip: string | null; walkClip: string | null }[];
     };
     assert.ok(manifest.textPaths.includes("content/falls-park/tour.json"));
     assert.ok(manifest.textPaths.includes("config/specs-sites.json"));
-    assert.equal(manifest.trackPaths.length, 3);
+    // the same-day switch is bundled as the no-signal fallback
+    assert.ok(manifest.textPaths.includes("content/falls-park/live.json"));
+    // a held stop's draft words and audio are not in the Lens at all
+    const tourJson = JSON.parse(readFileSync(join(ROOT, "content/falls-park/tour.json"), "utf8")) as {
+      stops: { id: string; narration: { held?: string; audio?: string; cues?: string } }[];
+    };
+    const held = tourJson.stops.filter((s) => s.narration.held);
+    assert.ok(held.length >= 1);
+    for (const s of held)
+      for (const p of [s.narration.audio, s.narration.cues].filter(Boolean))
+        assert.ok(![...manifest.textPaths, ...manifest.trackPaths].some((x) => x.endsWith(p!)), `${p} exported`);
+    assert.equal(manifest.trackPaths.length, tourJson.stops.length - held.length);
     assert.deepEqual(manifest.figureIds.sort(), ["settler", "woolly-mammoth"]);
+    // each figure carries the catalogue's facing and clip names (the prefab is set up from these)
+    const { FIGURES } = await import("../src/core/figures.ts");
+    for (const f of manifest.figures) {
+      const c = FIGURES.find((x) => x.id === f.id)!;
+      assert.equal(f.frontYawDeg, c.file.frontYawDeg ?? 0, `${f.id} facing`);
+      assert.equal(f.idleClip, c.file.idleClip);
+      assert.equal(f.walkClip, c.file.walk?.clip ?? null);
+    }
+    assert.equal(manifest.figures.find((f) => f.id === "woolly-mammoth")?.walkClip, "Walk");
     for (const p of [...manifest.textPaths, ...manifest.trackPaths]) {
       const file = join(out, "Content", p.replace(/^content\//, ""));
       assert.ok(existsSync(file), `${p} not exported`);

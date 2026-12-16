@@ -11,11 +11,11 @@
     />
     <link rel="stylesheet" href="css/ar.css" />
     <script>
-      // Glasses have little memory: no fur shells unless asked for (?fur=on to measure them).
+      // Glasses have little memory: a light coat by default (?fur=on for the full coat, ?fur=off for none).
       (function () {
         var p = new URLSearchParams(location.search);
         if (!p.has("fur")) {
-          p.set("fur", "off");
+          p.set("fur", "lite");
           history.replaceState(null, "", location.pathname + "?" + p.toString() + location.hash);
         }
       })();

@@ -10,9 +10,10 @@
 // SceneCards) through the shared glasses frame loop (core/glassesloop.ts);
 // what changes on glasses is only the drawing: the guide line and captions go
 // on a small panel in the scene (hud3d.ts), a pinch is the tap, antialiasing
-// is off (Snap: it can stop an experience on memory), and the figure wears no
-// fur and no splat (both cost memory the glasses do not have; turn fur on
-// with ?fur=on to measure it).
+// is off (Snap: it can stop an experience on memory), and the figure wears a
+// light coat (?fur=lite: a few shells of the glasses-safe colours, not the
+// phone's sixteen; ?fur=off for none, ?fur=on for the full coat) and no splat.
+// A figure with a walk clip walks into its spot when it is put down.
 //
 // Nothing here has run on a pair of Specs or Android XR glasses. The open
 // questions are in docs/GLASSES_PORT.md: whether Specs' browser gives a web
@@ -21,7 +22,7 @@
 
 import * as THREE from "three";
 
-import { FIGURES, figureById } from "../core/figures.ts";
+import { FIGURES, figureById, type FigureInfo } from "../core/figures.ts";
 import { compassWord, distance } from "../core/geo.ts";
 import { GlassesLoop } from "../core/glassesloop.ts";
 import type { Display } from "../core/ports.ts";
@@ -34,7 +35,7 @@ import type { FigureView } from "../core/anchoring.ts";
 import type { ViewModel } from "../core/view.ts";
 import { WebAudio } from "./audio.ts";
 import { CardLayer } from "./card3d.ts";
-import { contactShadow, loadFigure } from "./figures3d.ts";
+import { contactShadow, loadFigure, stepArrival, type LoadedFigure } from "./figures3d.ts";
 import { HudPanel } from "./hud3d.ts";
 import { browserStorage, fetchAssets, intervalScheduler, wallClock } from "./platform.ts";
 import { AccelerometerSource, CompassSource, GeolocationSource, settleFix } from "./sensors.ts";
@@ -68,8 +69,19 @@ function lights(scene: THREE.Scene): void {
 }
 
 /** The figures of the stage in the scene. */
+interface WalkIn {
+  info: FigureInfo;
+  scale: number;
+  loaded: LoadedFigure;
+  born: number;
+  walking: boolean;
+}
+
 class Figures {
-  private readonly nodes = new Map<string, { holder: THREE.Group; mixer: THREE.AnimationMixer | null }>();
+  private readonly nodes = new Map<
+    string,
+    { holder: THREE.Group; mixer: THREE.AnimationMixer | null; walkIn: WalkIn | null }
+  >();
   private last = performance.now();
   private readonly scene: THREE.Scene;
   constructor(scene: THREE.Scene) {
@@ -83,7 +95,7 @@ class Figures {
       let n = this.nodes.get(f.id);
       if (!n) {
         const holder = new THREE.Group();
-        const entry = { holder, mixer: null as THREE.AnimationMixer | null };
+        const entry = { holder, mixer: null as THREE.AnimationMixer | null, walkIn: null as WalkIn | null };
         const info = figureById(f.model);
         if (info) {
           const r = info.footprintM * f.scale;
@@ -91,6 +103,9 @@ class Figures {
           void loadFigure(info, f.scale).then((l) => {
             holder.add(l.node);
             entry.mixer = l.mixer;
+            // each time a figure is put down it walks into its spot, as on the phone (?walkin=off)
+            if (l.actions?.walk && params.get("walkin") !== "off")
+              entry.walkIn = { info, scale: f.scale, loaded: l, born: performance.now(), walking: false };
           });
         }
         this.scene.add(holder);
@@ -110,7 +125,14 @@ class Figures {
     const now = performance.now();
     const dt = Math.min((now - this.last) / 1000, 0.1);
     this.last = now;
-    for (const n of this.nodes.values()) n.mixer?.update(dt);
+    for (const n of this.nodes.values()) {
+      const w = n.walkIn;
+      if (w) {
+        w.walking = stepArrival(w.info, w.scale, w.loaded, w.born, now, w.walking);
+        if (!w.walking && now - w.born > 1000) n.walkIn = null;
+      }
+      n.mixer?.update(dt);
+    }
   }
 
   clear(): void {
