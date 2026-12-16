@@ -1,5 +1,5 @@
 {
- "version": "3fa6b33603e5",
+ "version": "edb1cdc63688",
  "files": [
   "./",
   "ar.html",
@@ -28,6 +28,7 @@
   "css/script.css",
   "css/tour.css",
   "dist/core/anchoring.js",
+  "dist/core/collect.js",
   "dist/core/engine.js",
   "dist/core/figures.js",
   "dist/core/geo.js",

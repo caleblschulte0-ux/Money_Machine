@@ -5,7 +5,7 @@ import tseslint from "typescript-eslint";
 import globals from "globals";
 
 export default tseslint.config(
-  { ignores: ["dist/", "vendor/", "node_modules/", "sw.js", "eslint.config.js", "tools/*.mjs"] },
+  { ignores: ["dist/", "vendor/", "node_modules/", "sw.js", "eslint.config.js", "tools/*.mjs", "collector/"] },
   js.configs.recommended,
   ...tseslint.configs.recommendedTypeChecked,
   {

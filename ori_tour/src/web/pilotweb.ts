@@ -12,10 +12,17 @@ async function sender(): Promise<((e: PilotEvent) => void) | null> {
     const cfg = (r.ok ? await r.json() : {}) as { report_url?: string };
     const url = cfg.report_url?.trim();
     if (!url) return null;
+    // text/plain keeps it a "simple" request: a cross-origin beacon with a
+    // JSON type is refused (Chrome throws), and no preflight is needed.
     return (e) => {
       const body = JSON.stringify(e);
-      if (!navigator.sendBeacon?.(url, new Blob([body], { type: "application/json" })))
-        void fetch(url, { method: "POST", body, keepalive: true, mode: "no-cors" }).catch(() => {});
+      let queued = false;
+      try {
+        queued = navigator.sendBeacon?.(url, new Blob([body], { type: "text/plain;charset=UTF-8" })) ?? false;
+      } catch {
+        queued = false;
+      }
+      if (!queued) void fetch(url, { method: "POST", body, keepalive: true, mode: "no-cors" }).catch(() => {});
     };
   } catch {
     return null;

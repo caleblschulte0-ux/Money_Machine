@@ -272,8 +272,18 @@ first try away from the park.
 - **script.html**: the whole tour on paper from tour.json (print button).
 - First screen: a safety line (paved paths, footing, look up, water's edge)
   and a privacy line.
-- Not built yet: a collector for `report_url` (needs a free serverless account
-  in ORI's name), "placement held for the first 20 s" logging.
+- **The collector is built, not deployed** (2026-12-16): `collector/` is a
+  Cloudflare Worker + D1 (free plan) around `src/core/collect.ts`, which keeps
+  only known fields of known types plus `day` (Sioux Falls date) and drops
+  everything else (IP, user agent, time). `GET /export?token=` gives JSON
+  lines that the plan's `make_results.py` reads (checked end to end).
+  `test/collect.test.ts` runs the real handler against a fake D1. Deploying
+  needs a free Cloudflare account in ORI's name and the six commands in
+  `collector/README.md`; then set `report_url` to `<worker>/e`. Beacons go as
+  `text/plain` (a cross-origin JSON beacon is refused by Chrome). If an event
+  name or field changes, change `collect.ts` and tell the plan thread
+  (`make_results.py` reads them).
+- Not built yet: "placement held for the first 20 s" logging.
 
 ## Defaults in force (Caleb can overrule any of them)
 
