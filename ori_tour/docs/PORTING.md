@@ -124,6 +124,13 @@ tethered to a phone or Beam Pro; RayNeo X3 Pro is not reliable yet.
 
 ### Snap Spectacles port (Lens Studio)
 
+**Update 2026-12-15: built.** The adapters below exist in `ports/lens/`, the
+component in `ports/lens/component/OriTour.ts`, the export in
+`tools/export_lens.mjs`, a simulated pair in `test/fakespecs.ts`, and the
+Specs browser / Android XR route in `glasses-ar.html`. What is built, how to
+try it and what still needs a pair are in `docs/GLASSES_PORT.md`; the notes
+below are the original plan and stay for the reasoning.
+
 Spectacles are the one pair that can pin a figure outdoors today (Lens Studio
 world tracking, Custom Locations). Lens Studio scripts are TypeScript, so the
 port is the same shape as the web one: the core copied in, small adapters

@@ -10,7 +10,8 @@
   },
   "scripts": {
     "build": "tsc -p tsconfig.build.json && node tools/vendor_three.mjs && python3 tools/build_offline.py",
-    "typecheck": "tsc -p tsconfig.core.json && tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.core.json && tsc -p tsconfig.ports.json && tsc -p ports/lens/component/tsconfig.json && tsc -p tsconfig.json",
+    "export:lens": "node tools/export_lens.mjs",
     "lint": "eslint .",
     "format": "prettier --write .",
     "format:check": "prettier --check .",

@@ -7,7 +7,16 @@
 //
 // Cost: one extra draw of the mesh per shell. URL switch ?fur=off.
 import * as THREE from "three";
-const FUR_ON = typeof location === "undefined" || new URLSearchParams(location.search).get("fur") !== "off";
+const FUR_MODE = typeof location === "undefined" ? "on" : (new URLSearchParams(location.search).get("fur") ?? "on");
+const FUR_ON = FUR_MODE !== "off";
+/** Shells in a light coat (?fur=lite, the glasses page's default): the same colours and depth, fewer layers. */
+export const LITE_SHELLS = 4;
+/** How many shells to draw of a coat that asks for `shells`, in a given ?fur mode. */
+export function shellCount(shells, mode = FUR_MODE) {
+    if (mode === "off")
+        return 0;
+    return mode === "lite" ? Math.min(shells, LITE_SHELLS) : shells;
+}
 const VERT_PARS = /* glsl */ `
 attribute float furBare;
 varying float vFurBare;
@@ -185,8 +194,9 @@ export function growFur(root, fur) {
         const down = new THREE.Vector3(0, -1, 0).transformDirection(inv);
         markBare(mesh.geometry, base.map, fur.bareAbove, fur.bareBelow);
         rootTint(base, fur);
-        for (let i = 1; i <= fur.shells; i++) {
-            const shell = shellMaterial(base, fur, i / fur.shells, lenLocal, down);
+        const shells = shellCount(fur.shells);
+        for (let i = 1; i <= shells; i++) {
+            const shell = shellMaterial(base, fur, i / shells, lenLocal, down);
             const copy = mesh instanceof THREE.SkinnedMesh
                 ? new THREE.SkinnedMesh(mesh.geometry, shell)
                 : new THREE.Mesh(mesh.geometry, shell);
