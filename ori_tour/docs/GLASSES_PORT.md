@@ -58,7 +58,21 @@ world tracking for developers, so it cannot pin a figure. The tour itself
 | Simulator | `test/fakespecs.ts`, `test/specs-lens.test.ts` | A fake pair of Specs (its world turned and shifted from ours, GPS 7 m off, compass 14° off, Lens units, saved anchors, scans) and 11 tests that walk the real Falls Park tour through the Lens port: every stop plays, figures land near their spot and on the ground and stay put, the Dakota stop shows no figure, a Custom Location puts the figure on the exact spot despite the GPS and compass error, a saved anchor brings it back after a restart. |
 | Export test | `test/export-lens.test.ts` | Exports into a temp folder and type-checks the result with stand-in Lens globals, so the export cannot rot. |
 
-`npm run check` runs all of it (109 tests).
+**Added 2026-12-16 (the new figures):** the re-rigged mammoth walks into
+its spot on glasses as on the phone, then blends into its idle: on the page
+through the shared `stepArrival` (`src/web/figures3d.ts`), on Specs through
+`ports/lens/motion.ts` (`FigureMotion`: the drawn pose closes on the anchor,
+which never moves, and clip weights for the Lens Animation Player). The
+settler plays its new idle. The lighter, glasses-safe coat is on by default
+on the page as a light coat (`?fur=lite`, 4 shells instead of 16; `?fur=on`
+for all of it, `?fur=off` for none). The Specs runtime obeys the same-day
+switch (`live.json`: from `liveUrl`, else the last good copy, else the one
+bundled in the Lens) and the held Dakota narration; the export leaves held
+narration out of the Lens entirely and now writes each figure's real front
+turn (it wrote 0 for every figure before).
+
+`npm run check` runs all of it (127 tests, 15 on the simulated Specs).
+The first day with a real pair: `docs/SPECS_FIRST_DAY.md`.
 
 ## How to try it
 
@@ -73,7 +87,7 @@ world tracking for developers, so it cannot pin a figure. The tour itself
   `build/lens/ORI/README.md` in Lens Studio 5.25 or later.
 - **The simulator:** `node --test test/specs-lens.test.ts`.
 
-## First hour on a pair (in order)
+## First hour on a pair (in order; the printable version is docs/SPECS_FIRST_DAY.md)
 
 1. **Specs browser: does a page get GPS and a compass?** Open
    `glasses-ar.html` and press "Walk the tour here". If it says it cannot

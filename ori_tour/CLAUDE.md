@@ -328,7 +328,10 @@ glasses-ar.html  the tour on glasses with a WebXR browser (Snap Specs, Chrome on
 ports/lens/   Snap Specs (Lens Studio) adapters for every port, runtime.ts, component/OriTour.ts;
               exported by tools/export_lens.mjs (npm run export:lens); config/specs-sites.json
               holds Custom Location scan IDs; simulated pair in test/fakespecs.ts.
-              docs/GLASSES_PORT.md: what is built, how to try it, what needs a pair
+              docs/GLASSES_PORT.md: what is built, how to try it, what needs a pair;
+              docs/SPECS_FIRST_DAY.md: the one-page plan for the first day with a pair.
+              Figures walk in on glasses too (ports/lens/motion.ts; page: stepArrival in
+              figures3d.ts); glasses-ar.html defaults to ?fur=lite (4 shells)
 groups.html   group audio demo: two simulated groups on the real route (from ar.html)
 assets/figures/  figure models (glb + usdz), credited in CREDITS.md
 dist/         compiled JS, COMMITTED (static hosting has no build step); CI fails if stale
