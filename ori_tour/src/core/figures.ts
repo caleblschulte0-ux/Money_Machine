@@ -20,10 +20,43 @@ export interface FigureModel {
   tint: number | null;
   /** Looping clip to play while it stands, if the model has one. */
   idleClip: string | null;
+  /**
+   * An in-place walk the figure plays as it walks INTO its spot when it is
+   * first placed (arrivalWalk), then it settles into the idle. Null: it just
+   * appears. `heightsPerS` is ground speed in figure heights a second, so the
+   * feet keep pace at any size the figure is shown.
+   */
+  walk: FigureWalk | null;
   /** A Gaussian splat of the figure, drawn instead of the mesh by a device that can draw splats, or null. */
   splat: FigureSplat | null;
   /** A coat of hair grown on the mesh where the device draws it (shell fur in the web port), or null. */
   fur: FigureFur | null;
+}
+
+export interface FigureWalk {
+  clip: string;
+  heightsPerS: number;
+}
+
+/** How far a figure walks in when it is placed, in its own heights. */
+export const ARRIVE_HEIGHTS = 1;
+/** Seconds the walk blends into the idle. */
+export const ARRIVE_BLEND_S = 0.6;
+
+/**
+ * Where a placed figure is, `t` seconds after it was placed: how far behind
+ * its spot (metres, along its own back) and whether it is still walking. It
+ * walks straight forward and stops ON the spot the tracker anchored, so the
+ * world-locked position is never changed, only approached.
+ */
+export function arrivalWalk(info: FigureInfo, scale: number, t: number): { backM: number; walking: boolean } {
+  const w = info.file.walk;
+  if (!w || w.heightsPerS <= 0) return { backM: 0, walking: false };
+  const height = info.heightM * scale;
+  const dist = ARRIVE_HEIGHTS * height;
+  const speed = w.heightsPerS * height;
+  const left = dist - Math.max(0, t) * speed;
+  return left > 0 ? { backM: left, walking: true } : { backM: 0, walking: false };
 }
 
 /**
@@ -105,7 +138,7 @@ export const FIGURES: readonly FigureInfo[] = [
     footprintM: 2.3,
     yawDeg: 90,
     credit:
-      'Woolly mammoth, a life restoration: "3D High-poly Baby Woolly Mammoth" by SDPM Esare, CC BY 4.0, rigged and animated by the Prehistoric Animal Museum project (github.com/s010s/prehistoric-animal-museum), CC BY 4.0; shown by ORI at adult size (about 3 m at the shoulder), with a coat of fur added by ORI.',
+      'Woolly mammoth, a life restoration: "3D High-poly Baby Woolly Mammoth" by SDPM Esare, CC BY 4.0, rigged and animated by the Prehistoric Animal Museum project (github.com/s010s/prehistoric-animal-museum), CC BY 4.0; shown by ORI at adult size (about 3 m at the shoulder), with a coat of fur, an idle and a walk added by ORI.',
     licence: "CC BY 4.0",
     sourceUrl: "https://sketchfab.com/3d-models/3d-high-poly-baby-woolly-mammoth-fce1c86ccedf47a5b9627098be6719d5",
     file: {
@@ -114,14 +147,20 @@ export const FIGURES: readonly FigureInfo[] = [
       frontYawDeg: -90, // the model faces -x (checked: tools/build_figures.mjs --views)
       tint: null,
       idleClip: "Idle",
+      // ORI's in-place walk (tools/rig_mammoth.py: 2 s a stride, feet swing 12-15 degrees,
+      // about 0.5 m/s at 3 m tall); set by the stride geometry, check feet for sliding on a phone
+      walk: { clip: "Walk", heightsPerS: 0.17 },
       splat: null,
       // a coat up to 12 cm deep: woolly mammoth underwool was up to about 8 cm, under far longer guard hair; colours are an art choice
       fur: {
         lengthM: 0.12,
         shells: 16,
         strands: 700,
-        rootColor: 0x241a13,
-        tipColor: 0x7c6550,
+        // lifted from 0x241a13 / 0x7c6550 (2026-12-16): see-through glasses cannot draw
+        // dark, so a near-black root read as a hole; a mid brown with sunlit tips reads
+        // on glasses and still reads as a dark-brown coat on a phone in daylight
+        rootColor: 0x5a4330,
+        tipColor: 0xa88e72,
         bareAbove: 0.15,
         bareBelow: 0.026,
       },
@@ -147,6 +186,7 @@ export const FIGURES: readonly FigureInfo[] = [
       frontYawDeg: 180, // the scan faces +z (checked: tools/build_figures.mjs --views)
       tint: 0xd9ccb0,
       idleClip: null,
+      walk: null,
       splat: null,
       fur: null,
     },
@@ -162,7 +202,7 @@ export const FIGURES: readonly FigureInfo[] = [
     footprintM: 1.0,
     yawDeg: 90,
     credit:
-      '"3D High-poly Baby Woolly Mammoth" by SDPM Esare, CC BY 4.0; rigged and animated by the Prehistoric Animal Museum project (github.com/s010s/prehistoric-animal-museum), CC BY 4.0. A life restoration, not a specimen.',
+      '"3D High-poly Baby Woolly Mammoth" by SDPM Esare, CC BY 4.0; rigged and animated by the Prehistoric Animal Museum project (github.com/s010s/prehistoric-animal-museum), CC BY 4.0; idle and walk by ORI. A life restoration, not a specimen.',
     licence: "CC BY 4.0",
     sourceUrl: "https://sketchfab.com/3d-models/3d-high-poly-baby-woolly-mammoth-fce1c86ccedf47a5b9627098be6719d5",
     file: {
@@ -171,6 +211,7 @@ export const FIGURES: readonly FigureInfo[] = [
       frontYawDeg: -90, // the model faces -x (checked: tools/build_figures.mjs --views)
       tint: null,
       idleClip: "Idle",
+      walk: { clip: "Walk", heightsPerS: 0.17 },
       splat: null,
       fur: null,
     },
@@ -194,6 +235,7 @@ export const FIGURES: readonly FigureInfo[] = [
       frontYawDeg: 180, // the model faces +z (checked: tools/build_figures.mjs --views)
       tint: null,
       idleClip: "Idle",
+      walk: null,
       splat: null,
       fur: null,
     },
@@ -217,6 +259,7 @@ export const FIGURES: readonly FigureInfo[] = [
       frontYawDeg: -90,
       tint: null,
       idleClip: "Idle",
+      walk: null,
       splat: { file: "assets/figures/woolly-mammoth-test.splat", madeFrom: "model", frontYawDeg: -90 },
       fur: null,
     },

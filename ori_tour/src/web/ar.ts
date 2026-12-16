@@ -19,7 +19,7 @@
 import * as THREE from "three";
 
 import type { FigureView, StageView } from "../core/anchoring.ts";
-import { FIGURES, figureById, type FigureInfo } from "../core/figures.ts";
+import { ARRIVE_BLEND_S, arrivalWalk, FIGURES, figureById, type FigureInfo } from "../core/figures.ts";
 import { compassWord, distance } from "../core/geo.ts";
 import { HeadingFilter } from "../core/heading.ts";
 import type { Display } from "../core/ports.ts";
@@ -34,7 +34,7 @@ import type { LatLon, Tour } from "../core/types.ts";
 import type { ViewModel } from "../core/view.ts";
 import { WebAudio } from "./audio.ts";
 import { CardLayer } from "./card3d.ts";
-import { contactShadow, loadFigure } from "./figures3d.ts";
+import { contactShadow, loadFigure, type LoadedFigure } from "./figures3d.ts";
 import { attachSplatRenderer, useSplats } from "./splat3d.ts";
 import { DepthOcclusion, lookOptions, SceneLight, setUpRenderer, shadowCatcher } from "./look.ts";
 import { browserStorage, fetchAssets, intervalScheduler, wallClock } from "./platform.ts";
@@ -94,7 +94,7 @@ async function figureNode(
   scale: number,
   holder: THREE.Group,
   occlusion: DepthOcclusion | null = null,
-): Promise<THREE.AnimationMixer | null> {
+): Promise<LoadedFigure> {
   holder.add(shadowFor(info, scale));
   if (LOOK.shadows) holder.add(shadowCatcher(Math.max(info.heightM * 2.2, info.footprintM * 3) * scale));
   const loaded = await loadFigure(info, scale);
@@ -104,14 +104,55 @@ async function figureNode(
     });
   holder.add(loaded.node);
   if (loaded.node.userData.splat) await attachSplatRenderer(holder);
-  return loaded.mixer;
+  return loaded;
+}
+
+/**
+ * Walking in (src/core/figures.ts arrivalWalk): the model starts one height
+ * behind its anchored spot, plays its walk and steps forward onto the spot,
+ * then blends into the idle. Only the model moves; its shadow and the anchor
+ * stay on the spot. Returns false once it has arrived.
+ */
+function stepArrival(
+  info: FigureInfo,
+  scale: number,
+  loaded: LoadedFigure,
+  bornMs: number,
+  nowMs: number,
+  walking: boolean,
+): boolean {
+  const walk = loaded.actions?.walk ?? null;
+  if (!walk) return false;
+  const a = arrivalWalk(info, scale, (nowMs - bornMs) / 1000);
+  // figures face -z (fitToSize), so "behind" is +z
+  loaded.node.position.z = a.backM;
+  if (a.walking && !walking) {
+    loaded.actions?.idle?.stop();
+    walk.reset().play();
+  }
+  if (!a.walking && walking) {
+    const idle = loaded.actions?.idle;
+    if (idle) {
+      idle.reset().play();
+      walk.crossFadeTo(idle, ARRIVE_BLEND_S, false);
+    } else walk.fadeOut(ARRIVE_BLEND_S);
+  }
+  return a.walking;
 }
 
 /** The figures of a stage, kept in a three.js scene, lit and shadowed by `look`. */
 class FigureLayer {
   private readonly scene: THREE.Scene;
   private readonly look: XrLook;
-  private readonly nodes = new Map<string, { holder: THREE.Group; mixer: THREE.AnimationMixer | null; size: number }>();
+  private readonly nodes = new Map<
+    string,
+    {
+      holder: THREE.Group;
+      mixer: THREE.AnimationMixer | null;
+      size: number;
+      walkIn: { info: FigureInfo; scale: number; loaded: LoadedFigure; born: number; walking: boolean } | null;
+    }
+  >();
   private last = performance.now();
 
   constructor(look: XrLook) {
@@ -134,8 +175,25 @@ class FigureLayer {
         const info = figureById(f.model);
         const holder = new THREE.Group();
         const size = info ? Math.max(info.heightM, info.footprintM) * f.scale : 1;
-        const entry = { holder, mixer: null as THREE.AnimationMixer | null, size };
-        if (info) void figureNode(info, f.scale, holder, this.look.occlusion).then((m) => (entry.mixer = m));
+        const entry = {
+          holder,
+          mixer: null as THREE.AnimationMixer | null,
+          size,
+          walkIn: null as {
+            info: FigureInfo;
+            scale: number;
+            loaded: LoadedFigure;
+            born: number;
+            walking: boolean;
+          } | null,
+        };
+        if (info)
+          void figureNode(info, f.scale, holder, this.look.occlusion).then((loaded) => {
+            entry.mixer = loaded.mixer;
+            // each time a figure is put down it walks into its spot (?walkin=off: it just appears)
+            if (loaded.actions?.walk && params.get("walkin") !== "off")
+              entry.walkIn = { info, scale: f.scale, loaded, born: performance.now(), walking: false };
+          });
         this.scene.add(holder);
         this.nodes.set(f.id, entry);
         n = entry;
@@ -153,7 +211,14 @@ class FigureLayer {
     const now = performance.now();
     const dt = Math.min((now - this.last) / 1000, 0.1);
     this.last = now;
-    for (const n of this.nodes.values()) n.mixer?.update(dt);
+    for (const n of this.nodes.values()) {
+      const w = n.walkIn;
+      if (w) {
+        w.walking = stepArrival(w.info, w.scale, w.loaded, w.born, now, w.walking);
+        if (!w.walking && now - w.born > 1000) n.walkIn = null;
+      }
+      n.mixer?.update(dt);
+    }
     // the sun's shadow covers the nearest visible figure
     let near: { n: { holder: THREE.Group; size: number }; d: number } | null = null;
     for (const f of figures) {
@@ -240,8 +305,8 @@ function showPreview(id: string): void {
   preview.turn.rotation.y = Math.PI * 0.8; // open on a three-quarter front view
   const holder = new THREE.Group();
   preview.turn.add(holder);
-  void figureNode(info, 1, holder).then((m) => {
-    if (token === preview.token) preview.mixer = m;
+  void figureNode(info, 1, holder).then((loaded) => {
+    if (token === preview.token) preview.mixer = loaded.mixer;
   });
   const h = info.heightM;
   const reach = Math.max(h, info.footprintM * 1.4);

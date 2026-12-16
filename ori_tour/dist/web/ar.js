@@ -16,7 +16,7 @@
 //                                   Apple's AR Quick Look with that figure.
 //   anything else                -> the figure turns on screen.
 import * as THREE from "three";
-import { FIGURES, figureById } from "../core/figures.js";
+import { ARRIVE_BLEND_S, arrivalWalk, FIGURES, figureById } from "../core/figures.js";
 import { compassWord, distance } from "../core/geo.js";
 import { HeadingFilter } from "../core/heading.js";
 import { relocate } from "../core/relocate.js";
@@ -89,7 +89,35 @@ async function figureNode(info, scale, holder, occlusion = null) {
     holder.add(loaded.node);
     if (loaded.node.userData.splat)
         await attachSplatRenderer(holder);
-    return loaded.mixer;
+    return loaded;
+}
+/**
+ * Walking in (src/core/figures.ts arrivalWalk): the model starts one height
+ * behind its anchored spot, plays its walk and steps forward onto the spot,
+ * then blends into the idle. Only the model moves; its shadow and the anchor
+ * stay on the spot. Returns false once it has arrived.
+ */
+function stepArrival(info, scale, loaded, bornMs, nowMs, walking) {
+    const walk = loaded.actions?.walk ?? null;
+    if (!walk)
+        return false;
+    const a = arrivalWalk(info, scale, (nowMs - bornMs) / 1000);
+    // figures face -z (fitToSize), so "behind" is +z
+    loaded.node.position.z = a.backM;
+    if (a.walking && !walking) {
+        loaded.actions?.idle?.stop();
+        walk.reset().play();
+    }
+    if (!a.walking && walking) {
+        const idle = loaded.actions?.idle;
+        if (idle) {
+            idle.reset().play();
+            walk.crossFadeTo(idle, ARRIVE_BLEND_S, false);
+        }
+        else
+            walk.fadeOut(ARRIVE_BLEND_S);
+    }
+    return a.walking;
 }
 /** The figures of a stage, kept in a three.js scene, lit and shadowed by `look`. */
 class FigureLayer {
@@ -116,9 +144,19 @@ class FigureLayer {
                 const info = figureById(f.model);
                 const holder = new THREE.Group();
                 const size = info ? Math.max(info.heightM, info.footprintM) * f.scale : 1;
-                const entry = { holder, mixer: null, size };
+                const entry = {
+                    holder,
+                    mixer: null,
+                    size,
+                    walkIn: null,
+                };
                 if (info)
-                    void figureNode(info, f.scale, holder, this.look.occlusion).then((m) => (entry.mixer = m));
+                    void figureNode(info, f.scale, holder, this.look.occlusion).then((loaded) => {
+                        entry.mixer = loaded.mixer;
+                        // each time a figure is put down it walks into its spot (?walkin=off: it just appears)
+                        if (loaded.actions?.walk && params.get("walkin") !== "off")
+                            entry.walkIn = { info, scale: f.scale, loaded, born: performance.now(), walking: false };
+                    });
                 this.scene.add(holder);
                 this.nodes.set(f.id, entry);
                 n = entry;
@@ -136,8 +174,15 @@ class FigureLayer {
         const now = performance.now();
         const dt = Math.min((now - this.last) / 1000, 0.1);
         this.last = now;
-        for (const n of this.nodes.values())
+        for (const n of this.nodes.values()) {
+            const w = n.walkIn;
+            if (w) {
+                w.walking = stepArrival(w.info, w.scale, w.loaded, w.born, now, w.walking);
+                if (!w.walking && now - w.born > 1000)
+                    n.walkIn = null;
+            }
             n.mixer?.update(dt);
+        }
         // the sun's shadow covers the nearest visible figure
         let near = null;
         for (const f of figures) {
@@ -216,9 +261,9 @@ function showPreview(id) {
     preview.turn.rotation.y = Math.PI * 0.8; // open on a three-quarter front view
     const holder = new THREE.Group();
     preview.turn.add(holder);
-    void figureNode(info, 1, holder).then((m) => {
+    void figureNode(info, 1, holder).then((loaded) => {
         if (token === preview.token)
-            preview.mixer = m;
+            preview.mixer = loaded.mixer;
     });
     const h = info.heightM;
     const reach = Math.max(h, info.footprintM * 1.4);

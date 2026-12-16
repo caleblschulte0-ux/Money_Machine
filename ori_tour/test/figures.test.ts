@@ -6,7 +6,7 @@ import { existsSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
 
-import { FIGURES, figureById } from "../src/core/figures.ts";
+import { ARRIVE_HEIGHTS, arrivalWalk, FIGURES, figureById } from "../src/core/figures.ts";
 import { fallsPark, ROOT } from "./helpers.ts";
 
 /** The JSON chunk of a glb. */
@@ -38,7 +38,48 @@ test("every glb is meshopt-compressed and has the idle clip the figure plays", (
         j.animations?.some((a) => a.name === f.file.idleClip),
         `${f.id}: no "${f.file.idleClip}" clip`,
       );
+    if (f.file.walk)
+      assert.ok(
+        j.animations?.some((a) => a.name === f.file.walk!.clip),
+        `${f.id}: no "${f.file.walk.clip}" clip, so it could never walk in`,
+      );
   }
+});
+
+test("a figure with a walk walks in from behind its spot and stops exactly on it", () => {
+  const m = figureById("woolly-mammoth")!;
+  assert.ok(m.file.walk, "the woolly mammoth has a walk clip and should use it");
+  const start = arrivalWalk(m, 1, 0);
+  assert.equal(start.walking, true);
+  assert.ok(Math.abs(start.backM - ARRIVE_HEIGHTS * m.heightM) < 1e-9);
+  let last = start.backM;
+  for (let t = 0.5; t < 30; t += 0.5) {
+    const a = arrivalWalk(m, 1, t);
+    assert.ok(a.backM <= last, "walked backwards");
+    last = a.backM;
+  }
+  assert.deepEqual(arrivalWalk(m, 1, 60), { backM: 0, walking: false });
+  // the same walk at half size takes the same time: feet keep pace at any size
+  const half = arrivalWalk(m, 0.5, 2);
+  assert.ok(Math.abs(half.backM - arrivalWalk(m, 1, 2).backM / 2) < 1e-9);
+  // a figure with no walk is simply there
+  const still = FIGURES.find((f) => !f.file.walk)!;
+  assert.deepEqual(arrivalWalk(still, 1, 0), { backM: 0, walking: false });
+});
+
+test("fur on a figure is not near-black: see-through glasses cannot draw dark", () => {
+  const lum = (hex: number): number => {
+    const c = [(hex >> 16) & 255, (hex >> 8) & 255, hex & 255].map((v) => {
+      const x = v / 255;
+      return x <= 0.04045 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4;
+    });
+    return 0.2126 * c[0]! + 0.7152 * c[1]! + 0.0722 * c[2]!;
+  };
+  for (const f of FIGURES)
+    if (f.file.fur) {
+      assert.ok(lum(f.file.fur.rootColor) >= 0.05, `${f.id}: fur root too dark for glasses`);
+      assert.ok(lum(f.file.fur.tipColor) >= 0.25, `${f.id}: fur tips too dark for glasses`);
+    }
 });
 
 test("every USDZ is a zip with a USD layer at its root (what Quick Look opens)", () => {

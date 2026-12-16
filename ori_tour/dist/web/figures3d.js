@@ -306,11 +306,18 @@ export async function loadFigure(info, scale = 1) {
             growFur(node, { ...info.file.fur, lengthM: info.file.fur.lengthM * scale });
         let mixer = null;
         const clip = info.file.idleClip ? THREE.AnimationClip.findByName(gltf.animations, info.file.idleClip) : null;
-        if (clip) {
+        const walkClip = info.file.walk ? THREE.AnimationClip.findByName(gltf.animations, info.file.walk.clip) : null;
+        let idle = null;
+        let walk = null;
+        if (clip || walkClip)
             mixer = new THREE.AnimationMixer(scene);
-            mixer.clipAction(clip).play();
+        if (mixer && clip) {
+            idle = mixer.clipAction(clip);
+            idle.play();
         }
-        return { node, mixer, source: "model" };
+        if (mixer && walkClip)
+            walk = mixer.clipAction(walkClip);
+        return { node, mixer, actions: { idle, walk }, source: "model" };
     }
     catch (e) {
         console.warn(`figure ${info.id}: model failed, showing the stand-in`, e);

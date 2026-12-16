@@ -114,6 +114,17 @@ can; Meta Ray-Ban Display cannot).
   re-importing in Blender (Cycles needs `transparent_max_bounces` raised or
   the shells render black); not yet seen in Quick Look itself.
   A glasses port grows the same coat with its own fur (Lens Studio shells).
+- **Walking in and glasses-safe fur (2026-12-16):** a figure with
+  `file.walk` (the woolly mammoth and calf: ORI's in-place "Walk" clip from
+  `tools/rig_mammoth.py`) walks into its spot each time it is put down in AR:
+  `arrivalWalk` (core) starts the model one figure-height behind the anchored
+  spot and moves it forward at `heightsPerS` (0.17, from the stride geometry;
+  check the feet for sliding on a phone), then it blends into the idle.
+  Only the model moves; the anchor never does. `?walkin=off` turns it off.
+  Quick Look (iPhone) plays only the idle. Fur colours were lifted (root
+  0x5a4330, tips 0xa88e72) because see-through glasses cannot draw dark;
+  `test/figures.test.ts` refuses near-black fur. The USDZ was rebuilt with
+  them (`node tools/build_figures.mjs --usdz --only woolly-mammoth`).
 - **iPhone = AR Quick Look, so the USDZ IS the iPhone figure** (Caleb tests
   on an iPhone; first run 2026-10-07: "like a 2020 Snapchat filter, not
   terrible but it can be a lot better"). USDZ is written by Blender
