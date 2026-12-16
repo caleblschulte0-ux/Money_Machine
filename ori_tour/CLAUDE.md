@@ -118,13 +118,29 @@ can; Meta Ray-Ban Display cannot).
   `file.walk` (the woolly mammoth and calf: ORI's in-place "Walk" clip from
   `tools/rig_mammoth.py`) walks into its spot each time it is put down in AR:
   `arrivalWalk` (core) starts the model one figure-height behind the anchored
-  spot and moves it forward at `heightsPerS` (0.17, from the stride geometry;
-  check the feet for sliding on a phone), then it blends into the idle.
+  spot and moves it forward at `heightsPerS` (0.15: measured, not guessed, by
+  `tools/walkcheck.html` driven headless, which reports how fast each planted
+  foot travels back relative to the body), then it blends into the idle.
   Only the model moves; the anchor never does. `?walkin=off` turns it off.
   Quick Look (iPhone) plays only the idle. Fur colours were lifted (root
   0x5a4330, tips 0xa88e72) because see-through glasses cannot draw dark;
   `test/figures.test.ts` refuses near-black fur. The USDZ was rebuilt with
   them (`node tools/build_figures.mjs --usdz --only woolly-mammoth`).
+- **Weak signal and iPhone sound (2026-12-16):** iPhone Safari only lets
+  audio play from a tap, so `WebAudio.unlock()` plays a silent clip on ONE
+  shared `<audio>` element inside the tap and every narration reuses it; in
+  `ar.ts` the unlock runs before the compass prompt. A narration that has not
+  started in `START_TIMEOUT_MS` (6 s) or errors goes on as captions from the
+  current line, and a watchdog ends it at duration + 10 s, so a bad file never
+  stalls the tour. Network reads that gate the page use `fetchSoon` (an
+  abortable timeout): `live.json` 3.5 s then the last good copy, pilot config
+  3 s. The intro buttons start `disabled` under "Loading the tour…" until
+  `main()` has the tour; a failure says so with "try again". The meeting
+  demo warms its narration, cues and scene layers first ("Getting the tour
+  ready… n of N", 12 s cap). Measured at 400 ms / 50 KB/s: buttons ready
+  ~8 s, no page errors. Meeting layout was checked on iPhone SE, iPhone 13,
+  Pixel 7 and Galaxy S9+ (the map hides while a scene is up; under 640 px
+  tall the lens shrinks and the presenter bar scrolls sideways).
 - **iPhone = AR Quick Look, so the USDZ IS the iPhone figure** (Caleb tests
   on an iPhone; first run 2026-10-07: "like a 2020 Snapchat filter, not
   terrible but it can be a lot better"). USDZ is written by Blender

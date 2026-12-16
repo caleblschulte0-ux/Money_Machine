@@ -590,13 +590,14 @@ async function startTest(): Promise<void> {
 
 /** The tour, around the tester ("here") or at the park, with each stop's figure in AR. */
 async function startTour(where: "here" | "park", ar: boolean): Promise<void> {
+  // the narration's audio element is unlocked inside the tap (iPhone), before any await
+  const audio = new WebAudio(fetchAssets);
+  audio.unlock();
   // the compass permission prompt must be the first await after the tap on iOS
   const compass = new CompassSource();
   const permission = await compass.request();
   enterOverlay(ar ? "tour" : "flat");
   const display = new ArTourDisplay();
-  const audio = new WebAudio(fetchAssets);
-  audio.unlock();
   if (permission) display.notify(permission);
   if (!ar) previewLoop();
 

@@ -2,11 +2,12 @@
 // (config/pilot.json's report_url, or nowhere), the sign code from the URL
 // (?s=), and a random visit id from the browser's crypto. Both pages use it.
 import { PilotLog, signCode } from "../core/pilot.js";
-import { fetchAssets, browserStorage } from "./platform.js";
+import { browserStorage, fetchSoon } from "./platform.js";
 /** Anonymous pilot events go to config/pilot.json's report_url when one is set; otherwise nowhere. */
 async function sender() {
     try {
-        const cfg = (await fetchAssets.json("config/pilot.json"));
+        const r = await fetchSoon("config/pilot.json", 3000);
+        const cfg = (r.ok ? await r.json() : {});
         const url = cfg.report_url?.trim();
         if (!url)
             return null;

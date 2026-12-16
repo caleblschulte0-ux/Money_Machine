@@ -461,6 +461,10 @@ async function main(): Promise<void> {
   $("btnHere").onclick = () => void start("here");
   $("btnSim").onclick = () => void start(preset === "replay" ? "replay" : "sim");
   $("btnMeeting").onclick = () => void start("meeting");
+  // ready: the buttons work from here (a closed tour keeps "Start at the park" off)
+  for (const id of ["btnMeeting", "btnLive", "btnHere", "btnSim"])
+    $<HTMLButtonElement>(id).disabled = id === "btnLive" && !live.open;
+  $("introLoading").hidden = true;
   const auto = params.get("autostart");
   if (auto === "sim" || auto === "replay") void start(auto);
   // Offline: a service worker caches the app and the whole package (narration
@@ -479,5 +483,11 @@ declare global {
 }
 
 main().catch((e: unknown) => {
-  document.body.innerHTML = `<p style="padding:24px;color:#fff">Could not load the tour: ${e instanceof Error ? e.message : String(e)}</p>`;
+  // the package did not load (no signal on a first visit, or a bad deploy): say so and offer a retry
+  const note = document.getElementById("introLoading");
+  const why = e instanceof Error ? e.message : String(e);
+  if (note) {
+    note.classList.add("bad");
+    note.innerHTML = `The tour could not load (${why.replace(/[<>&]/g, "")}). Check the signal and <a href="" style="color:inherit">try again</a>.`;
+  } else document.body.innerHTML = `<p style="padding:24px;color:#fff">Could not load the tour: ${why}</p>`;
 });

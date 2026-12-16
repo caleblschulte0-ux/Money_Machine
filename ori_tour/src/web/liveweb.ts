@@ -4,13 +4,16 @@
 
 import { liveState, OPEN, type LiveState } from "../core/live.ts";
 import type { Tour } from "../core/types.ts";
-import { browserStorage } from "./platform.ts";
+import { browserStorage, fetchSoon } from "./platform.ts";
+
+/** How long the switch may take on a weak signal before the last one seen is used. */
+const LIVE_WAIT_MS = 3500;
 
 export async function loadLive(base: string, tour: Tour): Promise<LiveState> {
   const storage = browserStorage();
   const key = `ori.live:${tour.id}`;
   try {
-    const r = await fetch(base + "live.json", { cache: "no-store" });
+    const r = await fetchSoon(base + "live.json", LIVE_WAIT_MS, { cache: "no-store" });
     if (r.ok) {
       const raw: unknown = await r.json();
       const st = liveState(tour, raw);

@@ -734,3 +734,45 @@ body.meeting #view {
   gap: 8px;
   align-items: center;
 }
+.loading-note {
+  font-size: 13px;
+  color: var(--subtle);
+  margin: 8px 0 0;
+}
+.loading-note.bad {
+  color: var(--bad);
+}
+/* meeting demo: while a scene is up, the scene and its captions get the room the map had */
+body.meeting.scene-up #map {
+  display: none;
+}
+#introStatus:empty {
+  display: none;
+}
+html.demo-meeting #btnLive,
+html.demo-meeting #btnHere,
+html.demo-meeting #btnSim,
+html.demo-meeting #hereHint {
+  display: none;
+}
+/* short phones (iPhone SE class): the meeting scene, its caption and the
+   presenter bar have to fit one screen without scrolling */
+@media (max-height: 640px) {
+  body.meeting {
+    --lens: min(86vw, 36vh, 600px);
+  }
+  body.meeting #caption {
+    font-size: 13.5px;
+    padding: 6px 10px;
+  }
+  body.meeting .meeting-bar {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  body.meeting .meeting-bar button {
+    flex: none;
+    padding: 7px 10px;
+    font-size: 13px;
+  }
+}

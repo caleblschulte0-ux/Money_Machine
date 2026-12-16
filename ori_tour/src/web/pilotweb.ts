@@ -3,12 +3,13 @@
 // (?s=), and a random visit id from the browser's crypto. Both pages use it.
 
 import { PilotLog, signCode, type PilotEvent } from "../core/pilot.ts";
-import { fetchAssets, browserStorage } from "./platform.ts";
+import { browserStorage, fetchSoon } from "./platform.ts";
 
 /** Anonymous pilot events go to config/pilot.json's report_url when one is set; otherwise nowhere. */
 async function sender(): Promise<((e: PilotEvent) => void) | null> {
   try {
-    const cfg = (await fetchAssets.json("config/pilot.json")) as { report_url?: string };
+    const r = await fetchSoon("config/pilot.json", 3000);
+    const cfg = (r.ok ? await r.json() : {}) as { report_url?: string };
     const url = cfg.report_url?.trim();
     if (!url) return null;
     return (e) => {
