@@ -64,6 +64,12 @@ export class OriTour extends BaseScriptComponent {
   @input liveUrl: string = "";
   /** Figures walk into their spot when first shown. */
   @input walkIn: boolean = true;
+  /**
+   * In Lens Studio's Preview only (never on Specs): start the wearer at this
+   * stop, facing its landmark, and move them on the map with the Preview
+   * camera, on a flat floor. Empty turns it off. See ports/lens/simulate.ts.
+   */
+  @input previewStop: string = "falls";
 
   private tour: SpecsTour | null = null;
   private readonly figures = new Map<string, SceneObject>();
@@ -130,6 +136,7 @@ export class OriTour extends BaseScriptComponent {
       audio: this.narration,
       live,
       walkIn: this.walkIn,
+      simulate: global.deviceInfoSystem.isEditor() && this.previewStop ? { stopId: this.previewStop } : undefined,
     });
     await this.tour.start();
   }

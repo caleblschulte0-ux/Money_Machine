@@ -185,6 +185,8 @@ ${m.figures.map((f) => `   - \`${f.id}\`: ${f.heightM} m tall, front turned ${f.
    - liveUrl: the hosted \`${m.tourBase}live.json\` (the same-day switch), or empty to use the bundled copy;
      needs the Internet Module
    - walkIn: on (the mammoth walks into its spot when first shown)
+   - previewStop: \`falls\` (in the Preview only, the wearer starts at that stop facing its landmark;
+     walk with the Preview's keys to move on the map)
 4. Wire a pinch (an Interaction Kit button, or a pinch on nothing) to \`OriTour.onPinch()\`.
 5. Project settings: location (Raw Location module), World Query, Anchors. Pair the Specs app,
    allow location, have internet.

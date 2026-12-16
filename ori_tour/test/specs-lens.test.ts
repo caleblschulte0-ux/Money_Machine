@@ -11,7 +11,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
 
-import { distance } from "../src/core/geo.ts";
+import { bearing as bearingOf, distance } from "../src/core/geo.ts";
 import { ARRIVE_HEIGHTS, figureById } from "../src/core/figures.ts";
 import { relocate } from "../src/core/relocate.ts";
 import { compose, groundDist, toRad, vec, yawQuat, type Pose, type Vec3 } from "../src/core/space.ts";
@@ -502,4 +502,51 @@ test("the switch on Specs falls back: network, then the last good copy, then the
   store.clear();
   assert.equal(specsLive(tour, { broken: true }, storage, bundledOpen).open, true);
   assert.equal(specsLive(tour, undefined, storage, "{not json").open, true);
+});
+
+test("in Lens Studio's Preview (no GPS, compass or ground) the falls stop plays where the camera stands, mammoth and all", async () => {
+  // no World Query ground (the Preview has none); the location service is not asked
+  const r = await start({}, {}, undefined, { hits: undefined, simulate: { stopId: "falls" } });
+  // the wearer looks ahead (camera -z) and stands still, as on opening the Preview
+  r.specs.stand(vec(0, 0, 0), vec(0, 0, -10));
+  for (let i = 0; i < 600 && !r.events.includes("narrate:falls"); i++) await frame(r);
+  assert.ok(r.events.includes("narrate:falls"), `no narration: ${r.events.join(", ")}`);
+  for (let i = 0; i < 300 && !(r.shown.get("stop:falls")?.length ?? 0); i++) await frame(r);
+  for (let i = 0; i < 100; i++) await frame(r);
+  const frames = r.shown.get("stop:falls");
+  assert.ok(frames && frames.length > 20, "mammoth never drawn in the Preview");
+  const last = frames.at(-1)!;
+  // the tour puts the mammoth 9 m from the stop toward the falls, i.e. straight ahead here
+  const stop = r.rt.session.tour.stops.find((s) => s.id === "falls")!;
+  const ahead = groundDist(last.anchor, vec(0, 0, 0));
+  assert.ok(Math.abs(ahead - stop.figure!.offset_m) < 1.5, `${ahead.toFixed(2)} m out`);
+  assert.ok(Math.abs(last.anchor.x) < 1.5 && last.anchor.z < 0, `not ahead: ${JSON.stringify(last.anchor)}`);
+  // on the stand-in floor, which is the real ground here
+  assert.ok(Math.abs(last.anchor.y) < 0.05, `${last.anchor.y.toFixed(2)} m off the floor`);
+  // it walked in, and the narration's captions reached the panel
+  assert.equal(frames[0]!.walking, true);
+  for (let i = 0; i < 300; i++) await frame(r);
+  assert.ok(r.captions.size > 2, `only ${r.captions.size} captions`);
+});
+
+test("in the Preview, walking the camera walks the wearer on the map", async () => {
+  const r = await start({}, {}, undefined, { hits: undefined, simulate: { stopId: "falls" } });
+  r.specs.stand(vec(0, 0, 0), vec(0, 0, -10));
+  for (let i = 0; i < 20; i++) await frame(r);
+  const stop = r.rt.session.tour.stops.find((s) => s.id === "falls")!;
+  const before = r.rt.session.engine.state.pos!;
+  assert.ok(distance(before, stop.position) < 0.5);
+  // 30 m to the camera's right while still facing the landmark: right of the landmark bearing on the map
+  r.specs.stand(vec(30, 0, 0), vec(30, 0, -10));
+  for (let i = 0; i < 20; i++) await frame(r);
+  const after = r.rt.session.engine.state.pos!;
+  assert.ok(Math.abs(distance(after, stop.position) - 30) < 1, `${distance(after, stop.position).toFixed(1)} m`);
+  const b = (bearingOf(stop.position, after) - targetBearing(stop) + 360) % 360;
+  assert.ok(Math.abs(b - 90) < 3, `moved at ${b.toFixed(1)} degrees from the landmark line, not 90`);
+  // turning the camera to the right turns the compass clockwise
+  r.specs.stand(vec(30, 0, 0), vec(40, 0, 0));
+  for (let i = 0; i < 60; i++) await frame(r);
+  const h = r.rt.session.engine.state.heading!;
+  const turned = (h - targetBearing(stop) + 360) % 360;
+  assert.ok(Math.abs(turned - 90) < 5, `heading turned ${turned.toFixed(1)} degrees, not 90 clockwise`);
 });

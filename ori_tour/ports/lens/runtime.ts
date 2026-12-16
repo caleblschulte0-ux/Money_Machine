@@ -32,6 +32,7 @@ import type {
 } from "./lens.ts";
 import { bundledAssets, FrameScheduler, lensClock, lensStorage, seededStorage } from "./platform.ts";
 import { FigureMotion, type FigureDraw } from "./motion.ts";
+import { PreviewPlace, previewStart, withFloor } from "./simulate.ts";
 import { LensHeadingSource, LensLocationSource } from "./sensors.ts";
 import { customSeeds, validateSites, type CustomSite } from "./sites.ts";
 import { LensWorldTracker } from "./tracker.ts";
@@ -71,6 +72,13 @@ export interface SpecsTourDeps {
   live?: unknown;
   /** Figures walk into their spot when first shown (default true). */
   walkIn?: boolean;
+  /**
+   * Lens Studio's Preview: no GPS, compass or ground there, so the wearer is
+   * put at this stop facing its landmark, moves on the map as the Preview
+   * camera moves, and stands on a flat floor eyeHeightM below where the camera
+   * started. Never set on a device.
+   */
+  simulate?: { stopId: string; eyeHeightM?: number };
 }
 
 /** One frame on Specs: the glasses frame plus each figure as it is drawn (walk-in, clip weights). */
@@ -157,10 +165,13 @@ export async function createSpecsTour(d: SpecsTourDeps): Promise<SpecsTour> {
       closed: new Set(live.closed.keys()),
     },
   );
+  let floorY: number | null = null;
+  const floor = (): number =>
+    (floorY ??= d.camera.getWorldPosition().y - toLensUnits({ x: 0, y: d.simulate?.eyeHeightM ?? 1.6, z: 0 }).y);
   const tracker = new LensWorldTracker({
     camera: d.camera,
     clock,
-    hits: d.hits,
+    hits: d.simulate ? withFloor(d.hits, floor) : d.hits,
     anchors: d.anchors,
     locations: d.locations,
     quality: d.quality,
@@ -184,11 +195,19 @@ export async function createSpecsTour(d: SpecsTourDeps): Promise<SpecsTour> {
         return false;
       }
       running = true;
+      floor();
       await tracker.start(() => {});
-      await session.start({
-        location: new LensLocationSource(d.location, clock, scheduler),
-        heading: new LensHeadingSource(d.location, d.headingOf, clock, d.flipHeading ?? false),
-      });
+      const simStop = d.simulate ? tour.stops.find((s) => s.id === d.simulate?.stopId) : undefined;
+      if (d.simulate && !simStop) throw new Error(`simulate: no stop "${d.simulate.stopId}" in ${tour.id}`);
+      if (simStop) {
+        const s0 = previewStart(simStop);
+        const place = new PreviewPlace(d.camera, clock, scheduler, s0.at, s0.facing);
+        await session.start({ location: place.location, heading: place.compass });
+      } else
+        await session.start({
+          location: new LensLocationSource(d.location, clock, scheduler),
+          heading: new LensHeadingSource(d.location, d.headingOf, clock, d.flipHeading ?? false),
+        });
       return true;
     },
     update() {
