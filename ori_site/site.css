@@ -160,3 +160,12 @@ dialog.film .close { position: absolute; top: -48px; right: 0; width: 40px; heig
   .hero .tag { position: static; padding: 0 var(--pad) 10px; }
   .hero .eyebrow { letter-spacing: .2em; line-height: 1.5; }
 }
+
+/* your park next */
+.next { display: grid; grid-template-columns: 1.4fr 1fr; gap: clamp(28px, 5vw, 80px); align-items: center; padding: clamp(60px, 9vw, 120px) var(--pad); border-top: 1px solid var(--line); }
+.next-copy p:not(.eyebrow) { color: var(--dim); margin-top: 18px; max-width: 620px; }
+.next-copy .cta { margin-top: 30px; }
+.next-img { margin: 0; justify-self: center; width: 100%; max-width: 340px; }
+.next-img img { border-radius: 28px; border: 1px solid rgba(255,255,255,.14); box-shadow: 0 30px 80px rgba(0,0,0,.6); }
+.next-img figcaption { margin-top: 14px; text-align: center; }
+@media (max-width: 860px) { .next { grid-template-columns: 1fr; } .next-img { max-width: 280px; } }

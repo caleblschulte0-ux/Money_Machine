@@ -9,3 +9,6 @@ Live link (GitHub Pages is not used): https://raw.githack.com/caleblschulte0-ux/
 - Rules for the copy: glasses are the product; the Falls Park pilot is *proposed*; the Dakota stop is
   shown only after the tribal historic preservation offices advise; renders are labelled as
   concept visualizations; no partners, quotes or numbers without a source.
+- Link preview: `assets/og.jpg` (1200x630 card) and the og:/twitter: tags use the absolute raw.githack URL.
+  When the site moves to a clean address, change `og:url`, `og:image` and `twitter:image` in `index.html`.
+- "Your park next" shows the Good Earth sample tour (`content/good-earth-sample`) as a sample only.
