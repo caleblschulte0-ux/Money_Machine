@@ -71,7 +71,32 @@ bundled in the Lens) and the held Dakota narration; the export leaves held
 narration out of the Lens entirely and now writes each figure's real front
 turn (it wrote 0 for every figure before).
 
-`npm run check` runs all of it (127 tests, 15 on the simulated Specs).
+**Added 2026-12-20 (hardening, no hardware needed):**
+- The page says what went wrong instead of freezing: a failed start is
+  reported in plain words with a "reload" line, a double press cannot start
+  two sessions, a session that ends says which features the browser granted
+  and can be started again, and `?figure=` with a name that does not exist
+  falls back to the mammoth and says so.
+- A frame budget (`src/core/framebudget.ts`): under 40 fps for 3 s and the
+  page drops the fur and says "Drawing lighter to keep the figure steady",
+  once. `?readout=1` shows the frame rate on the panel.
+- The 20-second hold check (`src/core/holdcheck.ts`, from the phone) runs on
+  glasses too: the panel says whether the figure held its spot and by how
+  many cm it moved. Everything is on `window.__oriGlasses` for tests.
+- **The glasses page is now tested in a real browser with a fake headset**
+  (`test/fakexr.js`, `test/glasses-page.test.ts`): headless Chromium, a
+  fake WebXR see-through device with hit test and anchors. The test starts
+  a session, pinches, checks the mammoth is placed on an anchor and drawn,
+  waits out the hold check ("held"), ends the session and reads the
+  "Press a button to start again" line. Skips if no Chromium is found.
+- The Lens export writes `SETUP_WITH_CLAD.md`: the whole Lens Studio setup
+  as one brief, with a check after each step, for a Claude Code session
+  driving Lens Studio through Snap's CLAD plugin, ending in the 30-second
+  Preview recording. It is what the PC session runs once Lens Studio is
+  installed.
+
+`npm run check` runs all of it (157 tests, 17 on the simulated Specs, 2 on
+the page in a fake headset).
 The first day with a real pair: `docs/SPECS_FIRST_DAY.md`.
 
 ## How to try it

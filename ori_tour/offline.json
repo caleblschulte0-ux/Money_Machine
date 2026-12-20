@@ -1,5 +1,5 @@
 {
- "version": "b29fad089f1b",
+ "version": "40dc72107138",
  "files": [
   "./",
   "ar.html",
@@ -39,6 +39,7 @@
   "dist/core/collect.js",
   "dist/core/engine.js",
   "dist/core/figures.js",
+  "dist/core/framebudget.js",
   "dist/core/geo.js",
   "dist/core/glassesloop.js",
   "dist/core/groupaudio.js",

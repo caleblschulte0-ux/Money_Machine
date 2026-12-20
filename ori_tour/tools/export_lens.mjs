@@ -13,6 +13,8 @@
 //                       quantization removed: Lens Studio's importer is not known to read them)
 //   ori-lens.json       what to type into OriTour's inputs: text paths, track paths, figure ids
 //   README.md           the setup steps (also in docs/GLASSES_PORT.md)
+//   SETUP_WITH_CLAD.md  the same steps as one brief for a Claude Code session
+//                       driving Lens Studio through Snap's CLAD plugin
 //
 // Nothing here needs Lens Studio; the result has never been opened in it.
 // --mp3 converts narration to MP3 with ffmpeg, in case Lens Studio refuses .m4a.
@@ -153,6 +155,7 @@ async function main() {
   };
   writeFileSync(join(out, "ori-lens.json"), JSON.stringify(manifest, null, 1) + "\n");
   writeFileSync(join(out, "README.md"), readme(manifest));
+  writeFileSync(join(out, "SETUP_WITH_CLAD.md"), cladBrief(manifest));
   console.log(
     `Lens export: ${relative(root, out)} (${textPaths.length} text files, ${trackPaths.length} tracks, ${figures.length} figures)`,
   );
@@ -191,6 +194,75 @@ ${m.figures.map((f) => `   - \`${f.id}\`: ${f.heightM} m tall, front turned ${f.
 5. Project settings: location (Raw Location module), World Query, Anchors. Pair the Specs app,
    allow location, have internet.
 6. Send to Specs and walk the parking-lot test (docs/PORTING.md, "Acceptance for any port").
+`;
+}
+
+// One brief a Claude Code session on the PC can follow end to end, with Snap's
+// CLAD plugin driving Lens Studio's MCP server. It restates README.md as tasks
+// with a check after each, so nothing has to be worked out on the day.
+function cladBrief(m) {
+  return `# Build and record the ORI Lens with Claude Code (CLAD)
+
+For a Claude Code session on the PC that has Lens Studio 5.25+ installed. Do the
+steps in order; each ends with a check. Stop and report at the first check that
+fails, with the exact error text. Spend nothing, sign up for nothing, publish nothing.
+
+## 0. Connect Claude Code to Lens Studio
+
+1. Open Lens Studio, make a new project from the **Specs** template, save it as
+   \`ORI-Specs\` next to this folder.
+2. In Lens Studio, turn on the MCP server (Developer Mode / AI settings).
+3. In Claude Code:
+   \`/plugin marketplace add https://github.com/lens-studio-devs/ls-extensions.git\` then
+   \`/plugin install ls-clad@ls-extensions\`, and restart Claude Code in the project folder.
+   Docs: https://docs.lensstudio.com/build-with-ai/clad/set-up/developer-mode-with-claude-code
+
+Check: a CLAD tool can list the scene's objects.
+
+## 1. Bring the files in
+
+Copy this whole folder into the project's \`Assets/\`. Import \`Figures/*.glb\`.
+
+Check: the Asset Browser shows \`Scripts/lens/component/OriTour.ts\` and ${m.figureIds.length} figure models, and the
+Logger has no TypeScript errors. If it has some, fix them in \`Scripts/\` (they are Lens Studio
+API names the code guessed from the docs) and write down each fix for the repo.
+
+## 2. Figures
+
+${m.figures.map((f) => `- \`${f.id}\`: prefab at ${f.heightM} m (${Math.round(f.heightM * 100)} cm), feet at y = 0, turned ${f.frontYawDeg} degrees so its front faces -z. Animation Player with ${[f.idleClip, f.walkClip].filter(Boolean).join(" then ") || "no clips"}, autoplay off.`).join("\n")}
+
+Check: each prefab dropped at the origin stands on the grid at the right height, facing the camera.
+
+## 3. The ORI object
+
+Make a SceneObject \`ORI\` with the **OriTour** component and fill its inputs exactly as README.md
+step 3 says (text files and tracks in the listed order; liveUrl empty; walkIn on;
+previewStop \`falls\`). Make the panel and card prefab as described there. Wire a pinch to
+\`OriTour.onPinch()\`. Turn on location, World Query and Anchors in project settings.
+
+Check: the Preview starts without errors and the panel shows the falls stop's title.
+
+## 4. Watch it in the Preview
+
+In the Preview the wearer starts at the falls stop facing the falls (previewStop). Expect:
+the narration starts, the woolly mammoth walks in about 9 m ahead and settles into its idle,
+a scene card can be opened with a pinch. Walk with the Preview's keys and turn: the mammoth
+must stay put in the world.
+
+Check: all of that is seen. Screenshot each moment into \`../video/\`.
+
+## 5. Record about 30 seconds
+
+Record the Preview window (Windows: Win+Alt+R starts and stops a Game Bar recording of the
+focused window; it lands in Videos\\Captures). Show: the start, the walk-in, a slow walk around
+the mammoth, a pinch on the card. Move the file to \`../video/ori-specs-preview.mp4\`.
+
+Check: the file plays and is 20 to 40 seconds long.
+
+## 6. Hand back
+
+Report: the video path, every fix made in step 1 (file, line, old, new), anything that did not
+work. Do not push to GitHub from the PC; the cloud session folds the fixes into the repo.
 `;
 }
 

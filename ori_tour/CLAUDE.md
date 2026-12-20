@@ -384,7 +384,11 @@ ports/lens/   Snap Specs (Lens Studio) adapters for every port, runtime.ts, comp
               docs/GLASSES_PORT.md: what is built, how to try it, what needs a pair;
               docs/SPECS_FIRST_DAY.md: the one-page plan for the first day with a pair.
               Figures walk in on glasses too (ports/lens/motion.ts; page: stepArrival in
-              figures3d.ts); glasses-ar.html defaults to ?fur=lite (4 shells)
+              figures3d.ts); glasses-ar.html defaults to ?fur=lite (4 shells);
+              2026-12-20: frame budget drops fur under 40 fps (core/framebudget.ts),
+              hold check on glasses, state on window.__oriGlasses, tested in headless
+              Chromium with a fake WebXR headset (test/fakexr.js, glasses-page.test.ts);
+              export writes SETUP_WITH_CLAD.md for a Claude Code + Lens Studio session
 groups.html   group audio demo: two simulated groups on the real route (from ar.html)
 assets/figures/  figure models (glb + usdz), credited in CREDITS.md
 dist/         compiled JS, COMMITTED (static hosting has no build step); CI fails if stale

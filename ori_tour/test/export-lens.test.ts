@@ -70,6 +70,12 @@ test("the Lens export is self-contained and type-checks on its own", async () =>
       assert.ok(existsSync(file), `${p} not exported`);
     }
 
+    const brief = readFileSync(join(out, "SETUP_WITH_CLAD.md"), "utf8");
+    assert.match(brief, /ls-clad@ls-extensions/);
+    assert.match(brief, /previewStop `falls`/);
+    for (const f of manifest.figures) assert.ok(brief.includes(`\`${f.id}\``), `${f.id} missing from the brief`);
+    assert.doesNotMatch(brief, /undefined|\[object /);
+
     const scripts = walk(join(out, "Scripts")).filter((f) => f.endsWith(".ts"));
     assert.ok(scripts.length > 25);
     for (const f of scripts) {

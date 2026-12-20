@@ -25,6 +25,8 @@ import * as THREE from "three";
 import { FIGURES, figureById, type FigureInfo } from "../core/figures.ts";
 import { compassWord, distance } from "../core/geo.ts";
 import { GlassesLoop } from "../core/glassesloop.ts";
+import { FrameBudget } from "../core/framebudget.ts";
+import { HoldCheck, type HoldVerdict } from "../core/holdcheck.ts";
 import type { Display } from "../core/ports.ts";
 import { relocate } from "../core/relocate.ts";
 import { TourSession } from "../core/session.ts";
@@ -41,6 +43,8 @@ import { browserStorage, fetchAssets, intervalScheduler, wallClock } from "./pla
 import { AccelerometerSource, CompassSource, GeolocationSource, settleFix } from "./sensors.ts";
 import { WebXRTracker, webxrArAvailable } from "./xr.ts";
 
+type Mode = "here" | "park" | "try";
+
 const params = new URLSearchParams(location.search);
 const TOUR_ID = (params.get("tour") ?? "falls-park").replace(/[^\w-]/g, "");
 const BASE = `content/${TOUR_ID}/`;
@@ -52,7 +56,30 @@ const $ = <T extends HTMLElement = HTMLElement>(id: string): T => {
 };
 const say = (text: string): void => {
   $("status").textContent = text;
+  state.status = text;
 };
+
+/**
+ * What the page is doing, for the first-day readout (?readout=1 puts the
+ * frame rate on the panel) and for the headless test, which drives this page
+ * through a fake headset and reads this object. Nothing here is sent anywhere.
+ */
+const state = {
+  status: "",
+  mode: null as Mode | null,
+  running: false,
+  frames: 0,
+  fps: 0,
+  /** fur shells hidden because the frame rate stayed low */
+  lightened: false,
+  placed: [] as string[],
+  hud: { title: "", detail: "", caption: "" },
+  verdicts: [] as HoldVerdict[],
+  features: [] as string[],
+  figure: "",
+};
+(window as unknown as { __oriGlasses: typeof state }).__oriGlasses = state;
+const READOUT = params.get("readout") === "1";
 
 const canvas = $<HTMLCanvasElement>("stage");
 // Snap: antialiasing with WebXR layers is the usual cause of "App Stopped: high memory used"
@@ -139,6 +166,19 @@ class Figures {
     for (const n of this.nodes.values()) this.scene.remove(n.holder);
     this.nodes.clear();
   }
+
+  /** Hide every fur shell (fur3d.ts tags them); the figure keeps its skin and root colour. Returns how many. */
+  hideFur(): number {
+    let n = 0;
+    for (const e of this.nodes.values())
+      e.holder.traverse((o) => {
+        if (o.userData.fur && o.visible) {
+          o.visible = false;
+          n++;
+        }
+      });
+    return n;
+  }
 }
 
 /** The session's Display: the panel is drawn from the loop each frame, so this only keeps notices. */
@@ -154,11 +194,27 @@ class NoticeDisplay implements Display {
   }
 }
 
-type Mode = "here" | "park" | "try";
-
 async function begin(mode: Mode): Promise<void> {
+  if (state.running) return; // a second tap while one session starts or runs
+  state.running = true;
+  try {
+    await run(mode);
+  } catch (e) {
+    say(`Something went wrong starting AR (${e instanceof Error ? e.message : String(e)}). Reload and try again.`);
+    state.running = false;
+  }
+}
+
+async function run(mode: Mode): Promise<void> {
+  state.mode = mode;
+  const stopHere = (text: string): void => {
+    say(text);
+    state.running = false;
+  };
   if (!(await webxrArAvailable())) {
-    say("This browser cannot start WebXR AR. On Specs, open this page in the Specs browser; on Android XR, in Chrome.");
+    stopHere(
+      "This browser cannot start WebXR AR. On Specs, open this page in the Specs browser; on Android XR, in Chrome.",
+    );
     return;
   }
   // the compass permission prompt must be the first await after the tap (iOS rule; harmless elsewhere)
@@ -173,7 +229,7 @@ async function begin(mode: Mode): Promise<void> {
   try {
     tour = (await loadTour(BASE, fetchAssets)).tour;
   } catch (e) {
-    say(`The tour package did not load (${e instanceof Error ? e.message : String(e)}).`);
+    stopHere(`The tour package did not load (${e instanceof Error ? e.message : String(e)}).`);
     return;
   }
 
@@ -185,7 +241,7 @@ async function begin(mode: Mode): Promise<void> {
     const here = await settleFix((t) => say(t));
     stopCompass();
     if (!here) {
-      say("No location from this browser. On Specs: pair the Specs app, allow location, and try again.");
+      stopHere("No location from this browser. On Specs: pair the Specs app, allow location, and try again.");
       return;
     }
     const moved = relocate(tour, here, { facingDeg: facing });
@@ -225,36 +281,64 @@ async function begin(mode: Mode): Promise<void> {
     freeSpawn: mode === "try",
   });
   const loop = new GlassesLoop(session, figures);
-  const tryModel = params.get("figure") ?? FIGURES.find((f) => f.id === "woolly-mammoth")?.id ?? FIGURES[0]!.id;
+  const asked = params.get("figure");
+  const fallback = FIGURES.find((f) => f.id === "woolly-mammoth")?.id ?? FIGURES[0]!.id;
+  const tryModel = asked && figureById(asked) ? asked : fallback;
+  if (asked && tryModel !== asked)
+    display.notify(`No figure called "${asked}"; showing the ${figureById(tryModel)?.name}.`);
+  state.figure = tryModel;
+  const budget = new FrameBudget();
+  const hold = new HoldCheck();
 
   const err = await tracker.start((f) => {
+    const now = performance.now();
     const out = loop.frame(f);
     figuresLayer.draw(out.figures.stage.figures);
     cards.draw(out.card);
     const head = renderer.xr.getCamera();
+    state.frames++;
+    if (budget.tick(now) && figuresLayer.hideFur() > 0) {
+      state.lightened = true;
+      display.notify("Drawing lighter to keep the figure steady (fur off).");
+    }
+    state.fps = Math.round(budget.fps);
+    state.placed = out.figures.stage.figures.filter((x) => x.visible).map((x) => x.model);
+    // each placed figure's first 20 s: did it stay put? (said on the panel: the first-day check)
+    for (const v of hold.frame(now, out.figures.stage.quality, out.figures.stage.figures)) {
+      state.verdicts.push(v);
+      const name = figureById(out.figures.stage.figures.find((x) => x.id === v.figure)?.model ?? "")?.name ?? "figure";
+      display.notify(
+        v.result === "held"
+          ? `The ${name} held its spot for 20 s (moved ${Math.round(v.correctionM * 100)} cm).`
+          : v.result === "moved"
+            ? `The ${name} shifted ${Math.round(v.correctionM * 100)} cm in its first 20 s.`
+            : `Tracking dropped out while the ${name} was placed.`,
+      );
+    }
+    const notice = display.notice && now < display.notice.until ? display.notice.text : null;
+    let text = out.hud;
     if (mode === "try") {
       const placed = out.figures.stage.figures.length > 0;
-      hud.update(
-        {
-          title: placed ? "Walk around it. Pinch to move it." : out.figures.stage.prompt,
-          detail: placed ? "" : `Pinch to place the ${figureById(tryModel)?.name ?? "figure"} where you look.`,
-          caption: "",
-          arrow: null,
-          visible: true,
-        },
-        head,
-      );
-    } else {
-      const notice = display.notice && performance.now() < display.notice.until ? display.notice.text : null;
-      hud.update(notice ? { ...out.hud, detail: notice, visible: true } : out.hud, head);
+      text = {
+        title: placed ? "Walk around it. Pinch to move it." : out.figures.stage.prompt,
+        detail: placed ? "" : `Pinch to place the ${figureById(tryModel)?.name ?? "figure"} where you look.`,
+        caption: "",
+        arrow: null,
+        visible: true,
+      };
     }
+    if (notice) text = { ...text, detail: notice, visible: true };
+    if (READOUT) text = { ...text, detail: `${text.detail ? text.detail + "  " : ""}${state.fps} fps`, visible: true };
+    state.hud = { title: text.title, detail: text.detail, caption: text.caption };
+    hud.update(text, head);
   });
   if (err) {
     renderer.xr.enabled = false;
-    say(err);
     session.stop();
+    stopHere(err);
     return;
   }
+  state.features = [...tracker.features];
   say("Running. Exit from the palm menu (Specs) or the system menu.");
   tracker.xrSession?.addEventListener("select", () => {
     if (mode === "try") void figures.spawn(tryModel);
@@ -265,7 +349,8 @@ async function begin(mode: Mode): Promise<void> {
     figuresLayer.clear();
     cards.clear();
     session.stop();
-    say(`Stopped. Granted: ${tracker.features.join(", ") || "unknown"}.`);
+    state.running = false;
+    say(`Stopped. Granted: ${tracker.features.join(", ") || "unknown"}. Press a button to start again.`);
   };
 }
 
