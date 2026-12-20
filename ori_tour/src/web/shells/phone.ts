@@ -69,6 +69,7 @@ export class PhoneDisplay implements Display {
       guide.innerHTML = `${g.arrow == null ? "" : `<div class="arrow" style="transform:rotate(${g.arrow}deg)">↑</div>`}
         <div class="big">${g.title}</div><div class="small">${g.detail}</div>`;
     }
+    document.body.classList.toggle("scene-up", v.mode === "scene");
     const cap = $("caption");
     cap.textContent = v.caption;
     cap.hidden = !v.caption;
@@ -109,7 +110,7 @@ export class PhoneDisplay implements Display {
     this.toastTimer = setTimeout(() => (t.hidden = true), 4000);
   }
 
-  private showSources(): void {
+  showSources(): void {
     const session = this.session;
     if (!session) return;
     const st = session.engine.state;

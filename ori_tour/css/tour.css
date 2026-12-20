@@ -65,7 +65,7 @@ body.camera #backdrop {
 body.sim #backdrop {
   background:
     linear-gradient(rgba(10, 12, 14, 0.35), rgba(10, 12, 14, 0.75)),
-    url("../assets/sim-backdrop.jpg") center / cover,
+    var(--backdrop, none) center / cover,
     #121417;
 }
 
@@ -379,13 +379,15 @@ button:disabled {
   margin: 6px 0 0;
   font-size: 34px;
 }
-.intro .brand {
+.intro .brand,
+.listen-join .brand {
   font-size: 11px;
   letter-spacing: 0.22em;
   font-weight: 800;
   color: var(--accent);
 }
-.intro .brand span {
+.intro .brand span,
+.listen-join .brand span {
   color: var(--subtle);
 }
 .intro ol {
@@ -512,14 +514,14 @@ body.camera #lens {
   width: 116%;
   height: 116%;
   object-fit: cover;
-  transform: translateX(calc(var(--parallax, 0) * var(--depth, 0) * 0.6px));
+  transform: translateX(calc(var(--parallax, 0) * var(--depth, 0) * 0.25px));
   transition: transform 0.25s ease-out;
 }
 .layers .motion-drift {
   animation: drift 14s ease-in-out infinite alternate;
 }
 .layers .motion-rise {
-  animation: rise 6s ease-out both;
+  animation: layer-rise 6s ease-out both;
 }
 .layers .motion-fade-in {
   animation: fade 2.5s ease-out both;
@@ -529,7 +531,7 @@ body.camera #lens {
     translate: 3% 0;
   }
 }
-@keyframes rise {
+@keyframes layer-rise {
   from {
     translate: 0 6%;
     opacity: 0;
@@ -565,4 +567,278 @@ body.hud {
 }
 body.hud #view {
   padding-top: 1vh;
+}
+
+.ar-link {
+  display: block;
+  margin-top: 12px;
+  text-align: center;
+  color: var(--accent);
+}
+
+/* A scene with art: the picture fills the window, the words sit on its lower part. */
+#lens.has-art {
+  justify-content: flex-end;
+  background: #0c0e10;
+}
+#lens.has-art > :not(.scene-art) {
+  position: relative;
+  z-index: 1;
+}
+.scene-art {
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 62%;
+  z-index: 0;
+}
+.scene-art .layer {
+  object-position: 50% 78%;
+}
+.scene-art .layers {
+  aspect-ratio: auto;
+  width: 100%;
+  height: 100%;
+  border-radius: 0;
+}
+.scene-art::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(to bottom, rgba(12, 14, 16, 0) 55%, rgba(12, 14, 16, 0.85) 85%, #0c0e10 100%);
+}
+#lens.has-art .scene-body {
+  flex: none;
+  font-size: calc(var(--lens) * 0.036);
+}
+#lens.has-art .timeline {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  column-gap: 0.9em;
+  row-gap: 0.35em;
+  align-items: baseline;
+}
+#lens.has-art .timeline li {
+  display: contents;
+}
+#lens.has-art .timeline .yr {
+  width: auto;
+  font-size: 0.78em;
+  white-space: nowrap;
+}
+#lens.has-art .timeline::before {
+  left: 3.1em;
+  display: none;
+}
+#lens.has-art .scene-flag {
+  color: #a19d96;
+}
+
+/* the safety line on the first screen */
+.intro .safety {
+  font-size: 14px;
+  border-left: 3px solid var(--ok);
+  padding: 2px 0 2px 10px;
+}
+.intro .closed {
+  font-size: 14px;
+  color: var(--bad);
+  border: 1px solid rgba(255, 122, 106, 0.5);
+  border-radius: 8px;
+  padding: 8px 10px;
+}
+.intro .small-print {
+  font-size: 12px;
+  margin: 6px 0 2px;
+}
+.intro .links {
+  margin-top: 6px;
+}
+.intro .stats {
+  margin-top: 12px;
+  font-size: 12px;
+  border-top: 1px solid var(--line);
+  padding-top: 8px;
+}
+.stars {
+  display: flex;
+  gap: 6px;
+}
+.stars button {
+  flex: 1;
+  font-size: 22px;
+  padding: 8px 0;
+  margin-top: 0;
+}
+.stars button.on {
+  background: var(--accent);
+  color: #1a1408;
+}
+.yesno button {
+  flex: 1;
+}
+.yesno button.on {
+  background: var(--accent);
+  color: #1a1408;
+}
+
+/* meeting-room demo: a presenter bar instead of staff controls, and a plain "simulated" banner */
+.demo-banner {
+  margin: 6px auto 0;
+  width: fit-content;
+  max-width: 92vw;
+  font-size: 12px;
+  font-weight: 600;
+  color: #1a1408;
+  background: var(--accent);
+  border-radius: 99px;
+  padding: 4px 12px;
+  text-align: center;
+}
+body.meeting .chips,
+body.meeting #sheet > .buttons:not(.meeting-bar),
+body.meeting #simPanel {
+  display: none !important;
+}
+#lens.has-art .scene-kicker,
+#lens.has-art .scene-title {
+  text-shadow: 0 1px 10px rgba(0, 0, 0, 0.85);
+}
+body.meeting {
+  --lens: min(86vw, 40vh, 600px);
+}
+body.meeting #map {
+  height: 19vh;
+}
+body.meeting #view {
+  padding-top: 1vh;
+}
+.fb {
+  display: block;
+  font-size: 13px;
+  margin-top: 10px;
+  color: var(--subtle);
+}
+.fb textarea,
+.fb input:not([type="checkbox"]) {
+  display: block;
+  width: 100%;
+  margin-top: 4px;
+  font: inherit;
+  font-size: 15px;
+  color: var(--ink);
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 8px;
+}
+.fb.tick {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.loading-note {
+  font-size: 13px;
+  color: var(--subtle);
+  margin: 8px 0 0;
+}
+.loading-note.bad {
+  color: var(--bad);
+}
+/* meeting demo: while a scene is up, the scene and its captions get the room the map had */
+body.meeting.scene-up #map {
+  display: none;
+}
+#introStatus:empty {
+  display: none;
+}
+html.demo-meeting #btnLive,
+html.demo-meeting #btnHere,
+html.demo-meeting #btnSim,
+html.demo-meeting #hereHint {
+  display: none;
+}
+/* short phones (iPhone SE class): the meeting scene, its caption and the
+   presenter bar have to fit one screen without scrolling */
+@media (max-height: 640px) {
+  body.meeting {
+    --lens: min(86vw, 36vh, 600px);
+  }
+  body.meeting #caption {
+    font-size: 13.5px;
+    padding: 6px 10px;
+  }
+  body.meeting .meeting-bar {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  body.meeting .meeting-bar button {
+    flex: none;
+    padding: 7px 10px;
+    font-size: 13px;
+  }
+}
+/* a worked-example package (tour.sample): said on every screen */
+.sample-flag {
+  display: inline-block;
+  margin-bottom: 4px;
+  padding: 2px 10px;
+  border-radius: 99px;
+  background: #b3261e;
+  color: #fff;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+/* listen together: the leader's group code and link */
+.group-panel {
+  margin: 8px 0;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.04);
+  font-size: 14px;
+}
+.group-head b {
+  font-size: 20px;
+  letter-spacing: 0.12em;
+  color: var(--accent);
+}
+.group-panel a {
+  color: var(--accent);
+  word-break: break-all;
+}
+.group-foot {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: 6px;
+  color: var(--subtle);
+}
+.group-qr {
+  float: right;
+  width: 96px;
+  height: 96px;
+  margin: 0 0 4px 10px;
+  background: #fff;
+  border-radius: 6px;
+  overflow: hidden;
+}
+.group-qr svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+.group-foot {
+  clear: both;
+}
+.group-state {
+  margin-top: 6px;
+  color: var(--warn, #ffbe5a);
+  font-size: 13px;
+}
+.group-state {
+  margin-top: 6px;
+  color: var(--accent);
+  font-size: 13px;
 }

@@ -19,6 +19,9 @@ import type {
 import type { Tour } from "./types.ts";
 import { buildView, type ViewModel } from "./view.ts";
 
+/** How long a held stop's scene stays up, with the reason as its caption, before the stop completes. */
+export const HELD_SHOW_MS = 8000;
+
 export interface SessionPorts {
   clock: Clock;
   scheduler: Scheduler;
@@ -54,6 +57,8 @@ export class TourSession {
   private readonly observers: SessionObserver[] = [];
   private stops: Unsubscribe[] = [];
   private caption = "";
+  /** A held narration standing in for audio: which stop, and when it completes. */
+  private held: { stopId: string; until: number } | null = null;
 
   constructor(tour: Tour, ports: SessionPorts, opts: SessionOptions = {}) {
     this.ports = ports;
@@ -102,6 +107,13 @@ export class TourSession {
     }
     this.stops.push(
       this.ports.scheduler.every(this.opts.tickMs ?? 250, () => {
+        const now = this.ports.clock.now();
+        if (this.held && now >= this.held.until) {
+          const id = this.held.stopId;
+          this.held = null;
+          this.caption = "";
+          this.engine.narrationEnded(id, now);
+        }
         this.engine.tick(this.ports.clock.now());
         this.render();
       }),
@@ -112,6 +124,7 @@ export class TourSession {
   stop(): void {
     for (const s of this.stops) s();
     this.stops = [];
+    this.held = null;
     this.ports.audio.stop();
   }
 
@@ -131,6 +144,8 @@ export class TourSession {
 
   skip(): void {
     this.ports.audio.stop();
+    this.held = null;
+    this.caption = "";
     this.engine.skip(this.ports.clock.now());
     this.render();
   }
@@ -149,6 +164,14 @@ export class TourSession {
     for (const o of this.observers) o.event?.(e);
     if (e.type === "narrate") {
       const stop = e.stop;
+      if (stop.narration.held) {
+        // Words no visitor may hear yet: show the scene and say why, never play them.
+        this.held = { stopId: stop.id, until: e.t + HELD_SHOW_MS };
+        this.caption = stop.narration.held;
+        this.render();
+        return;
+      }
+      this.held = null;
       this.ports.audio.play(
         stop.narration,
         (text) => {
@@ -163,6 +186,10 @@ export class TourSession {
       );
     }
     if (e.type === "stop-done") {
+      if (this.held?.stopId === e.stop.id) {
+        this.held = null;
+        this.caption = "";
+      }
       this.ports.display.notify?.(
         e.next ? `Stop ${e.stop.order} done. Next: ${e.next.name}.` : "Tour complete. Thanks for walking it.",
       );

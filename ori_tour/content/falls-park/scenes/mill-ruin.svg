@@ -1,0 +1,60 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 500" preserveAspectRatio="xMidYMid slice">
+  <!-- ORI illustration, not a photograph: the two-storey stone shell of the Queen Bee Mill
+       as it stands today, roofless, above the river. Window count and proportions are
+       approximate until an archival or site photo is used. -->
+  <defs>
+    <linearGradient id="stone" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#c88a77"/>
+      <stop offset="1" stop-color="#8f5446"/>
+    </linearGradient>
+    <linearGradient id="side" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#7a4337"/>
+      <stop offset="1" stop-color="#5c3029"/>
+    </linearGradient>
+    <linearGradient id="river" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#e8b98c"/>
+      <stop offset="1" stop-color="#3f5f70"/>
+    </linearGradient>
+    <pattern id="blocks" width="40" height="18" patternUnits="userSpaceOnUse">
+      <path d="M0 17.5 H40 M20 0 V9 M0 9 H40 M5 9 V18" stroke="#6b372d" stroke-width="1.2" opacity="0.5" fill="none"/>
+    </pattern>
+  </defs>
+  <!-- bank -->
+  <path d="M0 360 Q200 344 400 352 Q600 346 800 356 V420 H0 Z" fill="#4f5e3e"/>
+  <!-- the shell: front wall and the return of the side wall -->
+  <path d="M520 214 L600 196 L600 352 L520 362 Z" fill="url(#side)"/>
+  <path d="M170 214 H520 V362 H170 Z" fill="url(#stone)"/>
+  <path d="M170 214 H520 V362 H170 Z" fill="url(#blocks)"/>
+  <!-- broken top edge -->
+  <path d="M170 214 L190 206 L215 214 L240 204 L275 212 L300 202 L340 210 L370 200 L405 212 L440 204 L470 212 L500 203 L520 214 Z" fill="#b97b69"/>
+  <path d="M520 214 L540 204 L565 206 L585 194 L600 196 L600 204 L520 220 Z" fill="#6e3a30"/>
+  <!-- openings: sky shows through, because there is no roof -->
+  <g fill="#e9b58e">
+    <path d="M200 240 h34 v44 h-34 z M266 240 h34 v44 h-34 z M332 240 h34 v44 h-34 z M398 240 h34 v44 h-34 z M464 240 h34 v44 h-34 z"/>
+    <path d="M200 304 h34 v46 h-34 z M266 304 h34 v46 h-34 z M398 304 h34 v46 h-34 z M464 304 h34 v46 h-34 z"/>
+    <path d="M332 304 h34 v46 h-34 z"/>
+    <path d="M540 240 l28 -6 v40 l-28 6 z M540 300 l28 -5 v42 l-28 5 z"/>
+  </g>
+  <g fill="#000" opacity="0.18">
+    <path d="M200 240 h34 v6 h-34 z M266 240 h34 v6 h-34 z M332 240 h34 v6 h-34 z M398 240 h34 v6 h-34 z M464 240 h34 v6 h-34 z"/>
+  </g>
+  <!-- rubble and grass at the foot -->
+  <g fill="#7d4a3e">
+    <path d="M160 362 q10 -12 24 -6 q8 -10 20 -2 l4 10 z"/>
+    <path d="M480 362 q12 -10 26 -4 q10 -8 22 2 l2 8 z"/>
+  </g>
+  <!-- river in front, with the falls' foam -->
+  <path d="M0 400 Q200 390 400 396 Q600 388 800 398 V500 H0 Z" fill="url(#river)"/>
+  <g fill="#ffffff" opacity="0.6">
+    <ellipse cx="120" cy="420" rx="90" ry="5">
+      <animate attributeName="cx" values="120;150;120" dur="6s" repeatCount="indefinite"/>
+    </ellipse>
+    <ellipse cx="520" cy="440" rx="130" ry="5">
+      <animate attributeName="cx" values="520;490;520" dur="7s" repeatCount="indefinite"/>
+    </ellipse>
+    <ellipse cx="320" cy="470" rx="160" ry="4" opacity="0.6"/>
+  </g>
+  <!-- near rocks -->
+  <path d="M0 500 V440 Q50 420 110 436 Q150 450 165 500 Z" fill="#6f3a31"/>
+  <path d="M640 500 Q660 452 720 446 Q770 444 800 458 V500 Z" fill="#6f3a31"/>
+</svg>

@@ -1,0 +1,55 @@
+{
+  "attribution": "",
+  "layers": {},
+  "labels": [],
+  "legs": [
+    {
+      "from": "start",
+      "to": "sinkhole",
+      "routed": false,
+      "metres": 21,
+      "line": [
+        [
+          43.4244,
+          -103.4833
+        ],
+        [
+          43.42458,
+          -103.48338
+        ]
+      ]
+    },
+    {
+      "from": "sinkhole",
+      "to": "found-1974",
+      "routed": false,
+      "metres": 30,
+      "line": [
+        [
+          43.42458,
+          -103.48338
+        ],
+        [
+          43.42484,
+          -103.48348
+        ]
+      ]
+    },
+    {
+      "from": "found-1974",
+      "to": "the-rise",
+      "routed": false,
+      "metres": 43,
+      "line": [
+        [
+          43.42484,
+          -103.48348
+        ],
+        [
+          43.4249,
+          -103.48295
+        ]
+      ]
+    }
+  ]
+}

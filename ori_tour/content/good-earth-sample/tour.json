@@ -1,0 +1,182 @@
+{
+  "schema": "ori.tour/1",
+  "id": "good-earth-sample",
+  "title": "Good Earth sample",
+  "subtitle": "Good Earth State Park at Blood Run, near Sioux Falls",
+  "version": "0.1.0-sample",
+  "status": "SAMPLE. A worked example for a pitch, not a tour. Not reviewed by SD Game, Fish & Parks or by any tribal nation. Spots are approximate and unsurveyed. Every word must be reviewed with the Omaha, Ponca, Ioway and Otoe nations before any public use.",
+  "credits": [
+    "History drawn only from the sources listed on each stop",
+    "Sample content for ORI's own pitch"
+  ],
+  "safety": {
+    "pictures_only_when_still": true,
+    "still_below_mps": 0.7,
+    "still_for_seconds": 2,
+    "keep_lower_field_clear": true,
+    "note": "While walking the tour is audio only. Stops sit on the trails.",
+    "intro": "Stay on the trails and leave everything as you find it: the mounds here are graves. Look up from the screen while you walk."
+  },
+  "start": {
+    "name": "Visitor center (approximate)",
+    "position": {
+      "lat": 43.47997,
+      "lon": -96.61351
+    },
+    "note": "Where the tour begins. Confirm on site."
+  },
+  "stops": [
+    {
+      "id": "gathering",
+      "order": 1,
+      "name": "A place to gather",
+      "position": {
+        "lat": 43.4802,
+        "lon": -96.6118
+      },
+      "radius_m": 25,
+      "placement": "SAMPLE: an approximate spot on the trail east of the visitor center, not surveyed",
+      "facing": {
+        "target_name": "The Big Sioux River valley",
+        "bearing_deg": 90,
+        "tolerance_deg": 35,
+        "hint": "Face the river valley"
+      },
+      "narration": {
+        "text": "This is a sample stop. You are standing on one of the oldest places of long-term human habitation in the United States. The river, plenty of wildlife, rich flood plains, pipestone, and shelter from the wind made this valley a gathering place for seasonal ceremonies.",
+        "review": "sample: written only from the park's own page; to be reviewed with the Omaha, Ponca, Ioway and Otoe nations, including how the voice says each nation's name",
+        "audio": "audio/gathering.m4a",
+        "cues": "audio/gathering.cues.json",
+        "duration_s": 17.15,
+        "voice": "generated (Kokoro-82M, voice af_heart); placeholder until a human narrator records",
+        "text_sha": "be931b8768bc85c0"
+      },
+      "scene": {
+        "title": "A place to gather",
+        "kind": "list",
+        "kicker": "STOP 1 OF 3 · SAMPLE",
+        "lines": [
+          "The river",
+          "Plenty of wildlife",
+          "Rich flood plains",
+          "Pipestone, and shelter from the wind"
+        ]
+      },
+      "sources": [
+        {
+          "label": "SD Game, Fish & Parks: Good Earth State Park",
+          "url": "https://gfp.sd.gov/parks/detail/good-earth-state-park/"
+        }
+      ],
+      "todo": [
+        "Sample only. No figure: ORI has no bison model, and no people are shown here unless the tribes co-author them."
+      ],
+      "figure": null
+    },
+    {
+      "id": "trade",
+      "order": 2,
+      "name": "A trading center",
+      "position": {
+        "lat": 43.4808,
+        "lon": -96.6098
+      },
+      "radius_m": 25,
+      "placement": "SAMPLE: an approximate spot on the trail east of the visitor center, not surveyed",
+      "facing": {
+        "target_name": "The Big Sioux River valley",
+        "bearing_deg": 90,
+        "tolerance_deg": 35,
+        "hint": "Face the river valley"
+      },
+      "narration": {
+        "text": "This is a sample stop. From about 1300 to 1700, this was a major trading center for many tribal peoples. Most who lived here were Oneota Tradition peoples, including the Omaha, Ponca, Ioway and Otoe. Others came to trade crops, hides, pelts and pipestone. It is the largest Oneota site yet found in the upper Midwest.",
+        "review": "sample: written only from the park's own page; to be reviewed with the Omaha, Ponca, Ioway and Otoe nations, including how the voice says each nation's name",
+        "audio": "audio/trade.m4a",
+        "cues": "audio/trade.cues.json",
+        "duration_s": 23.95,
+        "voice": "generated (Kokoro-82M, voice af_heart); placeholder until a human narrator records",
+        "text_sha": "81ff1418ab42ed39"
+      },
+      "scene": {
+        "title": "A trading center",
+        "kind": "timeline",
+        "kicker": "STOP 2 OF 3 · SAMPLE",
+        "timeline": [
+          {
+            "year": "1300",
+            "text": "A trading center for many tribal peoples"
+          },
+          {
+            "year": "1700",
+            "text": "Crops, hides, pelts and pipestone change hands"
+          },
+          {
+            "year": "Today",
+            "text": "The largest Oneota site found in the upper Midwest"
+          }
+        ]
+      },
+      "sources": [
+        {
+          "label": "SD Game, Fish & Parks: Good Earth State Park",
+          "url": "https://gfp.sd.gov/parks/detail/good-earth-state-park/"
+        }
+      ],
+      "todo": [
+        "Sample only: a real tour is written with the park's staff and the tribal nations."
+      ],
+      "figure": null
+    },
+    {
+      "id": "the-land",
+      "order": 3,
+      "name": "What the land keeps",
+      "position": {
+        "lat": 43.4812,
+        "lon": -96.608
+      },
+      "radius_m": 25,
+      "placement": "SAMPLE: an approximate spot on the trail east of the visitor center, not surveyed",
+      "facing": {
+        "target_name": "The Big Sioux River valley",
+        "bearing_deg": 90,
+        "tolerance_deg": 35,
+        "hint": "Face the river valley"
+      },
+      "narration": {
+        "text": "This is a sample stop. Its words are written only with the tribal nations of this place.",
+        "review": "held: written only with the tribal nations; nothing is drafted",
+        "held": "This sample stop's words wait on the Omaha, Ponca, Ioway and Otoe nations, so nothing plays here.",
+        "audio": "audio/the-land.m4a",
+        "cues": "audio/the-land.cues.json",
+        "duration_s": 5.26,
+        "voice": "generated (Kokoro-82M, voice af_heart); placeholder until a human narrator records",
+        "text_sha": "0d3a6a64cd2bd3a0"
+      },
+      "scene": {
+        "title": "What the land keeps",
+        "kind": "list",
+        "kicker": "STOP 3 OF 3 · SAMPLE",
+        "lines": [
+          "This stop's words wait on the Omaha, Ponca, Ioway and Otoe nations."
+        ]
+      },
+      "sources": [
+        {
+          "label": "SD Game, Fish & Parks: Good Earth State Park",
+          "url": "https://gfp.sd.gov/parks/detail/good-earth-state-park/"
+        },
+        {
+          "label": "Wikipedia: Blood Run Site",
+          "url": "https://en.wikipedia.org/wiki/Blood_Run_Site"
+        }
+      ],
+      "todo": [
+        "Sample only: a real tour is written with the park's staff and the tribal nations."
+      ],
+      "figure": null
+    }
+  ],
+  "sample": "SAMPLE TOUR · not reviewed by the park or the tribes"
+}

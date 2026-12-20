@@ -1,0 +1,14 @@
+# ORI pilot collector. See collector/README.md before deploying.
+name = "ori-pilot"
+main = "worker.js"
+compatibility_date = "2026-12-01"
+
+[vars]
+# Only these tour ids are kept (comma-separated). Empty keeps any well-formed id.
+TOURS = "falls-park-sioux-falls"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "ori-pilot"
+# Filled in by `npx wrangler d1 create ori-pilot` (step 3 of the README).
+database_id = "REPLACE_WITH_THE_ID_WRANGLER_PRINTS"

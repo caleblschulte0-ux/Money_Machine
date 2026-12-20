@@ -1,0 +1,208 @@
+{
+  "schema": "ori.tour/1",
+  "id": "mill-city-sample",
+  "title": "Mill City sample",
+  "subtitle": "St. Anthony Falls, Minneapolis",
+  "version": "0.1.0-sample",
+  "status": "SAMPLE. A worked example for a pitch, not a tour. Not reviewed by the Minnesota Historical Society. Spots are approximate and unsurveyed.",
+  "credits": [
+    "History drawn only from the sources listed on each stop",
+    "Sample content for ORI's own pitch"
+  ],
+  "safety": {
+    "pictures_only_when_still": true,
+    "still_below_mps": 0.7,
+    "still_for_seconds": 2,
+    "keep_lower_field_clear": true,
+    "note": "While walking the tour is audio only. Stops sit on the paths of Mill Ruins Park.",
+    "intro": "Stay on the paths in Mill Ruins Park and keep back from the river. Look up from the screen while you walk."
+  },
+  "start": {
+    "name": "Mill City Museum entrance (approximate)",
+    "position": {
+      "lat": 44.9795,
+      "lon": -93.2574
+    },
+    "note": "Where the tour begins. Confirm on site."
+  },
+  "stops": [
+    {
+      "id": "largest",
+      "order": 1,
+      "name": "The largest mill in the world",
+      "position": {
+        "lat": 44.97975,
+        "lon": -93.2569
+      },
+      "radius_m": 18,
+      "placement": "SAMPLE: an approximate spot, not surveyed",
+      "facing": {
+        "target_name": "The Washburn A Mill ruins",
+        "target": {
+          "lat": 44.97938,
+          "lon": -93.25711
+        },
+        "tolerance_deg": 30,
+        "hint": "Face the mill ruins"
+      },
+      "narration": {
+        "text": "This is a sample stop. In front of you are the walls of the Washburn A Mill. Cadwallader Washburn built the first A Mill here in 1874, and when it was finished it was called the largest flour mill in the world. The falls of the Mississippi turned its machinery.",
+        "review": "sample: written only from Wikipedia; to be checked with the Minnesota Historical Society",
+        "audio": "audio/largest.m4a",
+        "cues": "audio/largest.cues.json",
+        "duration_s": 16.92,
+        "voice": "generated (Kokoro-82M, voice af_heart); placeholder until a human narrator records",
+        "text_sha": "19a0fcc51ffd02cf"
+      },
+      "scene": {
+        "title": "The largest mill in the world",
+        "kind": "list",
+        "kicker": "STOP 1 OF 3 · SAMPLE",
+        "lines": [
+          "1874: Washburn's A Mill",
+          "The largest flour mill in the world",
+          "Run by the power of St. Anthony Falls"
+        ]
+      },
+      "sources": [
+        {
+          "label": "Wikipedia: Mill City Museum (Washburn A Mill)",
+          "url": "https://en.wikipedia.org/wiki/Mill_City_Museum"
+        }
+      ],
+      "todo": [
+        "Sample only: a real tour is written and checked with the site."
+      ],
+      "figure": {
+        "model": "settler",
+        "scale": 1,
+        "offset_m": 5,
+        "bearing_deg": null,
+        "yaw_deg": 0,
+        "anchoring": "auto",
+        "note": "Sample cast: a generic figure standing in for a mill worker. It represents no real person and makes no claim about who worked here."
+      }
+    },
+    {
+      "id": "1878",
+      "order": 2,
+      "name": "May 2, 1878",
+      "position": {
+        "lat": 44.98,
+        "lon": -93.25645
+      },
+      "radius_m": 18,
+      "placement": "SAMPLE: an approximate spot, not surveyed",
+      "facing": {
+        "target_name": "The Washburn A Mill ruins",
+        "target": {
+          "lat": 44.97938,
+          "lon": -93.25711
+        },
+        "tolerance_deg": 30,
+        "hint": "Face the mill ruins"
+      },
+      "narration": {
+        "text": "This is a sample stop. On the second of May, 1878, a spark lit the flour dust in the air inside the mill. The explosion destroyed the A Mill and killed fourteen workers. The fire that followed killed four more and burned five other mills. Mills across the country then added ventilation to clear the dust.",
+        "review": "sample: written only from Wikipedia; to be checked with the Minnesota Historical Society",
+        "audio": "audio/1878.m4a",
+        "cues": "audio/1878.cues.json",
+        "duration_s": 21.3,
+        "voice": "generated (Kokoro-82M, voice af_heart); placeholder until a human narrator records",
+        "text_sha": "8bdc1ee32b762f7b"
+      },
+      "scene": {
+        "title": "May 2, 1878",
+        "kind": "timeline",
+        "kicker": "STOP 2 OF 3 · SAMPLE",
+        "timeline": [
+          {
+            "year": "1878",
+            "text": "Flour dust explodes; fourteen workers die"
+          },
+          {
+            "year": "Then",
+            "text": "The fire kills four more and burns five other mills"
+          },
+          {
+            "year": "After",
+            "text": "Mills everywhere add ventilation against the dust"
+          }
+        ]
+      },
+      "sources": [
+        {
+          "label": "Wikipedia: Mill City Museum (Washburn A Mill)",
+          "url": "https://en.wikipedia.org/wiki/Mill_City_Museum"
+        }
+      ],
+      "todo": [
+        "Sample only. The names of the people who died belong on this stop, from the Society's own records, before any public use."
+      ],
+      "figure": null
+    },
+    {
+      "id": "ruins",
+      "order": 3,
+      "name": "From mill to museum",
+      "position": {
+        "lat": 44.9803,
+        "lon": -93.25595
+      },
+      "radius_m": 18,
+      "placement": "SAMPLE: an approximate spot, not surveyed",
+      "facing": {
+        "target_name": "The Washburn A Mill ruins",
+        "target": {
+          "lat": 44.97938,
+          "lon": -93.25711
+        },
+        "tolerance_deg": 30,
+        "hint": "Face the mill ruins"
+      },
+      "narration": {
+        "text": "This is a sample stop. A new A Mill opened in 1880, again the largest in the world, and at its peak it ground nearly two million pounds of flour a day. It closed in 1965. A fire in 1991 nearly destroyed it, and in 2003 the Mill City Museum opened inside its ruined walls.",
+        "review": "sample: written only from Wikipedia; to be checked with the Minnesota Historical Society",
+        "audio": "audio/ruins.m4a",
+        "cues": "audio/ruins.cues.json",
+        "duration_s": 23.17,
+        "voice": "generated (Kokoro-82M, voice af_heart); placeholder until a human narrator records",
+        "text_sha": "97ed467faeca8265"
+      },
+      "scene": {
+        "title": "From mill to museum",
+        "kind": "timeline",
+        "kicker": "STOP 3 OF 3 · SAMPLE",
+        "timeline": [
+          {
+            "year": "1880",
+            "text": "Rebuilt, the largest flour mill in the world"
+          },
+          {
+            "year": "1965",
+            "text": "The mill closes"
+          },
+          {
+            "year": "1991",
+            "text": "A fire nearly destroys it"
+          },
+          {
+            "year": "2003",
+            "text": "The museum opens inside the ruins"
+          }
+        ]
+      },
+      "sources": [
+        {
+          "label": "Wikipedia: Mill City Museum (Washburn A Mill)",
+          "url": "https://en.wikipedia.org/wiki/Mill_City_Museum"
+        }
+      ],
+      "todo": [
+        "Sample only: a real tour is written and checked with the site."
+      ],
+      "figure": null
+    }
+  ],
+  "sample": "SAMPLE TOUR · not reviewed by the Minnesota Historical Society"
+}

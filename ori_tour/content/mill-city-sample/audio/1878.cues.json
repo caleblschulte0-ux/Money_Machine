@@ -1,0 +1,27 @@
+[
+ {
+  "start": 0.0,
+  "end": 1.45,
+  "text": "This is a sample stop."
+ },
+ {
+  "start": 1.8,
+  "end": 8.71,
+  "text": "On the second of May, 1878, a spark lit the flour dust in the air inside the mill."
+ },
+ {
+  "start": 9.06,
+  "end": 12.73,
+  "text": "The explosion destroyed the A Mill and killed fourteen workers."
+ },
+ {
+  "start": 13.08,
+  "end": 16.9,
+  "text": "The fire that followed killed four more and burned five other mills."
+ },
+ {
+  "start": 17.25,
+  "end": 21.3,
+  "text": "Mills across the country then added ventilation to clear the dust."
+ }
+]

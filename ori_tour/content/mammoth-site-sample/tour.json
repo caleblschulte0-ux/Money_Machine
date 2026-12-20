@@ -1,0 +1,211 @@
+{
+  "schema": "ori.tour/1",
+  "id": "mammoth-site-sample",
+  "title": "Mammoth Site sample",
+  "subtitle": "Hot Springs, South Dakota",
+  "version": "0.1.0-sample",
+  "status": "SAMPLE. A worked example of adding a destination with content files only. Not reviewed by, or affiliated with, The Mammoth Site. Spots are approximate and unsurveyed.",
+  "credits": [
+    "History drawn only from the sources listed on each stop",
+    "Sample content for ORI's own testing"
+  ],
+  "safety": {
+    "pictures_only_when_still": true,
+    "still_below_mps": 0.7,
+    "still_for_seconds": 2,
+    "keep_lower_field_clear": true,
+    "note": "While walking the tour is audio only. Stops sit on the grounds, off the road.",
+    "intro": "Stay on the paths and watch for cars in the lot. Look up from the screen while you walk."
+  },
+  "start": {
+    "name": "Parking lot (sample spot)",
+    "position": {
+      "lat": 43.4244,
+      "lon": -103.4833
+    },
+    "note": "Where the tour begins. Confirm on site."
+  },
+  "stops": [
+    {
+      "id": "sinkhole",
+      "order": 1,
+      "name": "The sinkhole",
+      "position": {
+        "lat": 43.42458,
+        "lon": -103.48338
+      },
+      "radius_m": 20,
+      "placement": "SAMPLE: an approximate spot near the building, not surveyed",
+      "facing": {
+        "target_name": "The Mammoth Site building",
+        "target": {
+          "lat": 43.42471,
+          "lon": -103.48313
+        },
+        "tolerance_deg": 30,
+        "hint": "Face the building"
+      },
+      "narration": {
+        "text": "This is a sample stop. Under the roof in front of you is a sinkhole. Long ago a cavern in the limestone collapsed, and warm spring water rose up through it and filled a steep-sided pond. Mammoths came for the warm water and the plants. But the walls were slippery shale, and some of them could not climb back out.",
+        "review": "sample: written from Wikipedia only; never checked by the site",
+        "audio": "audio/sinkhole.m4a",
+        "cues": "audio/sinkhole.cues.json",
+        "duration_s": 18.79,
+        "voice": "generated (Kokoro-82M, voice af_heart); placeholder until a human narrator records",
+        "text_sha": "b8c2f969f610cff2"
+      },
+      "scene": {
+        "kicker": "STOP 1 OF 3 · SAMPLE",
+        "title": "The sinkhole",
+        "kind": "list",
+        "lines": [
+          "A cavern collapses into a sinkhole",
+          "Warm spring water fills a steep pond",
+          "Slippery shale walls trap mammoths"
+        ]
+      },
+      "sources": [
+        {
+          "label": "Wikipedia: The Mammoth Site (formation, discovery, finds, dating)",
+          "url": "https://en.wikipedia.org/wiki/The_Mammoth_Site"
+        }
+      ],
+      "todo": [
+        "Sample only: a real tour starts with the site's own staff, sources and a site walk."
+      ],
+      "figure": {
+        "model": "woolly-mammoth",
+        "scale": 1,
+        "offset_m": 6,
+        "bearing_deg": null,
+        "yaw_deg": 90,
+        "anchoring": "auto",
+        "note": "Sample cast: most mammoths found here were Columbian, three were woolly. Shows how a stop gets a figure."
+      }
+    },
+    {
+      "id": "found-1974",
+      "order": 2,
+      "name": "Found in 1974",
+      "position": {
+        "lat": 43.42484,
+        "lon": -103.48348
+      },
+      "radius_m": 20,
+      "placement": "SAMPLE: an approximate spot near the building, not surveyed",
+      "facing": {
+        "target_name": "The Mammoth Site building",
+        "target": {
+          "lat": 43.42471,
+          "lon": -103.48313
+        },
+        "tolerance_deg": 30,
+        "hint": "Face the building"
+      },
+      "narration": {
+        "text": "This is a sample stop. In 1974, a construction worker clearing ground for new houses here dug up strange bones, and his son recognized one as a mammoth tooth. The landowner gave the bone bed to a nonprofit, and the digging has gone on ever since. By 2016, the remains of sixty-one mammoths had been found: fifty-eight Columbian mammoths and three woolly mammoths.",
+        "review": "sample: written from Wikipedia only; never checked by the site",
+        "audio": "audio/found-1974.m4a",
+        "cues": "audio/found-1974.cues.json",
+        "duration_s": 24.92,
+        "voice": "generated (Kokoro-82M, voice af_heart); placeholder until a human narrator records",
+        "text_sha": "59ec20a34f997757"
+      },
+      "scene": {
+        "kicker": "STOP 2 OF 3 · SAMPLE",
+        "title": "Found in 1974",
+        "kind": "timeline",
+        "timeline": [
+          {
+            "year": "1974",
+            "text": "Bones turn up while ground is cleared for houses"
+          },
+          {
+            "year": "1980",
+            "text": "Named a National Natural Landmark"
+          },
+          {
+            "year": "2016",
+            "text": "61 mammoths found: 58 Columbian, 3 woolly"
+          }
+        ]
+      },
+      "sources": [
+        {
+          "label": "Wikipedia: The Mammoth Site (formation, discovery, finds, dating)",
+          "url": "https://en.wikipedia.org/wiki/The_Mammoth_Site"
+        }
+      ],
+      "todo": [
+        "Sample only: a real tour starts with the site's own staff, sources and a site walk."
+      ],
+      "figure": {
+        "model": "mammoth",
+        "scale": 1,
+        "offset_m": 6,
+        "bearing_deg": null,
+        "yaw_deg": 90,
+        "anchoring": "auto",
+        "note": "Sample cast: a skeleton, for the stop about the dig."
+      }
+    },
+    {
+      "id": "the-rise",
+      "order": 3,
+      "name": "The pond that became a hill",
+      "position": {
+        "lat": 43.4249,
+        "lon": -103.48295
+      },
+      "radius_m": 20,
+      "placement": "SAMPLE: an approximate spot near the building, not surveyed",
+      "facing": {
+        "target_name": "The Mammoth Site building",
+        "target": {
+          "lat": 43.42471,
+          "lon": -103.48313
+        },
+        "tolerance_deg": 30,
+        "hint": "Face the building"
+      },
+      "narration": {
+        "text": "This is a sample stop. In time the pond filled with mud, and the spring found a lower way out to the Fall River. The mud plug hardened, and the softer ground around it wore away, so the old pond is now a rise in the land. A 2026 study put its age at about one hundred sixty to two hundred thirty thousand years.",
+        "review": "sample: written from Wikipedia only; never checked by the site",
+        "audio": "audio/the-rise.m4a",
+        "cues": "audio/the-rise.cues.json",
+        "duration_s": 20.74,
+        "voice": "generated (Kokoro-82M, voice af_heart); placeholder until a human narrator records",
+        "text_sha": "d64e7dfafe7fbae3"
+      },
+      "scene": {
+        "kicker": "STOP 3 OF 3 · SAMPLE",
+        "title": "The pond that became a hill",
+        "kind": "list",
+        "lines": [
+          "The pond fills with mud",
+          "The spring moves down to the Fall River",
+          "The soft ground wears away; the hard plug stays"
+        ]
+      },
+      "sources": [
+        {
+          "label": "Wikipedia: The Mammoth Site (formation, discovery, finds, dating)",
+          "url": "https://en.wikipedia.org/wiki/The_Mammoth_Site"
+        }
+      ],
+      "todo": [
+        "Sample only: a real tour starts with the site's own staff, sources and a site walk."
+      ],
+      "figure": {
+        "model": "mammoth-calf",
+        "scale": 1,
+        "offset_m": 5,
+        "bearing_deg": null,
+        "yaw_deg": 90,
+        "anchoring": "auto",
+        "note": "Sample cast: a calf, to show a figure at a smaller scale."
+      }
+    }
+  ],
+  "sample": "SAMPLE TOUR · not affiliated with The Mammoth Site"
+}

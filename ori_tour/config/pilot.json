@@ -1,0 +1,5 @@
+{
+  "schema": "ori.pilotconfig/1",
+  "about": "Pilot counts (src/core/pilot.ts). Every phone keeps its own tallies (index.html?stats=1 shows them). With report_url set, each anonymous event (opened, started, reached a stop, finished, rating, recommend; no location, time, name or device id) is also sent there with navigator.sendBeacon as JSON. Empty = nothing leaves the phone. Set it before the park pilot, to a collector that ORI controls.",
+  "report_url": ""
+}

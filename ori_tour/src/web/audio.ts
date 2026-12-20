@@ -2,15 +2,113 @@
 // one (captions follow its cue file; works with no signal once cached),
 // otherwise the browser's own voice sentence by sentence, otherwise captions
 // alone at reading pace. onEnd is called exactly once per play().
+//
+// iPhone: Safari only lets an <audio> element play after a tap, and the
+// narration starts long after the tap (on arrival, or minutes into the
+// meeting demo). So unlock() plays a moment of silence on ONE element inside
+// the tap, and every narration reuses that element, which Safari then allows.
+//
+// Weak signal: if the file has not started within START_TIMEOUT_MS, or
+// stalls, or errors, the stop carries on as captions at reading pace from
+// where it was, and a watchdog ends any play that overruns its length, so a
+// slow network can never leave the tour stuck on one stop.
 
+import type { SyncPlayer } from "../core/groupsync.ts";
 import type { AudioPort, AssetLoader } from "../core/ports.ts";
 import { readingMs, sentences } from "../core/text.ts";
 import type { CaptionCue, Narration } from "../core/types.ts";
+
+/** Seconds of silence as a WAV data URI: what unlock() plays inside the tap. */
+function silence(): string {
+  const rate = 8000;
+  const n = rate / 10;
+  const buf = new DataView(new ArrayBuffer(44 + n));
+  const str = (o: number, t: string): void => [...t].forEach((c, i) => buf.setUint8(o + i, c.charCodeAt(0)));
+  str(0, "RIFF");
+  buf.setUint32(4, 36 + n, true);
+  str(8, "WAVEfmt ");
+  buf.setUint32(16, 16, true);
+  buf.setUint16(20, 1, true);
+  buf.setUint16(22, 1, true);
+  buf.setUint32(24, rate, true);
+  buf.setUint32(28, rate, true);
+  buf.setUint16(32, 1, true);
+  buf.setUint16(34, 8, true);
+  str(36, "data");
+  buf.setUint32(40, n, true);
+  for (let i = 0; i < n; i++) buf.setUint8(44 + i, 128);
+  let bin = "";
+  for (let i = 0; i < buf.byteLength; i++) bin += String.fromCharCode(buf.getUint8(i));
+  return `data:audio/wav;base64,${btoa(bin)}`;
+}
+
+/** How long a narration file may take to start before the stop goes on as captions. */
+export const START_TIMEOUT_MS = 6000;
+
+/** Plays the leader's file where the leader is (a follower's SyncPlayer), on one element unlocked in a tap. */
+export class SyncAudio implements SyncPlayer {
+  readonly el: HTMLAudioElement;
+  private file: string | null = null;
+  private started = false;
+  muted = false;
+
+  constructor() {
+    this.el = new Audio();
+    this.el.preload = "auto";
+    this.el.setAttribute("playsinline", "");
+    // keep the pitch when the rate nudges, so a catch-up is inaudible
+    (this.el as HTMLAudioElement & { preservesPitch?: boolean }).preservesPitch = true;
+    this.el.onplaying = () => void (this.started = true);
+  }
+
+  /** Inside the Join tap: lets this element play later without one (iPhone). */
+  unlock(): void {
+    this.el.src = silence();
+    this.el.play().catch(() => {});
+  }
+
+  start(audio: string, atS: number): void {
+    this.file = audio;
+    this.started = false;
+    this.el.src = audio;
+    this.el.playbackRate = 1;
+    const go = (): void => {
+      if (this.file !== audio) return;
+      this.el.currentTime = atS;
+      this.el.muted = this.muted;
+      this.el.play().catch(() => {});
+    };
+    if (this.el.readyState >= 1) go();
+    else this.el.addEventListener("loadedmetadata", go, { once: true });
+  }
+
+  position(): number | null {
+    return this.file && this.started && !this.el.paused ? this.el.currentTime : null;
+  }
+
+  setRate(rate: number): void {
+    if (Math.abs(this.el.playbackRate - rate) > 0.002) this.el.playbackRate = rate;
+  }
+
+  seek(s: number): void {
+    if (Number.isFinite(s) && s >= 0) this.el.currentTime = s;
+  }
+
+  stop(): void {
+    this.file = null;
+    this.started = false;
+    this.el.pause();
+  }
+}
 
 export class WebAudio implements AudioPort {
   muted = false;
   private token = 0;
   private audio: HTMLAudioElement | null = null;
+  private file: string | null = null;
+  /** The one element every narration plays through (unlocked inside a tap). */
+  private el: HTMLAudioElement | null = null;
+  private guards: ReturnType<typeof setTimeout>[] = [];
   private timer: ReturnType<typeof setTimeout> | undefined;
   private readonly cueCache = new Map<string, Promise<CaptionCue[] | null>>();
   private readonly assets: AssetLoader;
@@ -22,6 +120,17 @@ export class WebAudio implements AudioPort {
 
   /** iOS only lets speech start after a user gesture: call from a tap. */
   unlock(): void {
+    if (!this.el) {
+      this.el = new Audio();
+      this.el.preload = "auto";
+      this.el.setAttribute("playsinline", "");
+    }
+    if (this.el.paused) {
+      this.el.src = silence();
+      this.el.play().catch(() => {
+        /* not allowed outside a tap: narration falls back to captions */
+      });
+    }
     if ("speechSynthesis" in window) {
       const u = new SpeechSynthesisUtterance(" ");
       u.volume = 0;
@@ -29,14 +138,25 @@ export class WebAudio implements AudioPort {
     }
   }
 
+  /** The narration file playing now and how far in, for a group's followers (groupsync.ts); null when none is. */
+  nowPlaying(): { audio: string; posS: number } | null {
+    const a = this.audio;
+    if (!a || !this.file || a.paused || a.currentTime <= 0) return null;
+    return { audio: this.file, posS: a.currentTime };
+  }
+
   stop(): void {
     this.token++;
+    this.file = null;
     if ("speechSynthesis" in window) speechSynthesis.cancel();
     if (this.audio) {
+      this.audio.onended = this.audio.ontimeupdate = this.audio.onerror = this.audio.onstalled = null;
       this.audio.pause();
       this.audio = null;
     }
     clearTimeout(this.timer);
+    for (const g of this.guards) clearTimeout(g);
+    this.guards = [];
     this.onCaption("");
   }
 
@@ -54,22 +174,46 @@ export class WebAudio implements AudioPort {
     };
 
     if (narration.audio && !this.muted) {
-      const audio = new Audio(narration.audio);
+      const audio = this.el ?? new Audio();
+      audio.src = narration.audio;
       this.audio = audio;
+      this.file = narration.audio;
+      let caption = lines[0] ?? "";
+      onCaption(caption);
+      // the file failed, stalled or never started: go on as captions from the line on screen
+      const fallBack = (): void => {
+        if (token !== this.token || ended || this.audio !== audio) return;
+        audio.onended = audio.ontimeupdate = audio.onerror = audio.onstalled = null;
+        audio.pause();
+        this.audio = null;
+        this.file = null;
+        const from = Math.max(0, lines.indexOf(caption));
+        this.captionsOnly(lines.slice(from), token, onCaption, done);
+      };
       audio.onended = done;
-      onCaption(lines[0] ?? "");
+      audio.onerror = fallBack;
+      this.guards.push(
+        setTimeout(() => {
+          if (audio.currentTime === 0) fallBack();
+        }, START_TIMEOUT_MS),
+      );
+      // whatever happens, a play never outlasts its length by much
+      const lengthMs = (narration.duration_s ?? lines.reduce((n, l) => n + readingMs(l) / 1000, 0)) * 1000;
+      this.guards.push(setTimeout(() => done(), lengthMs + START_TIMEOUT_MS + 4000));
       void this.cues(narration).then((cues) => {
         if (!cues || token !== this.token) return;
         audio.ontimeupdate = () => {
           const now = audio.currentTime;
           const c = cues.find((x) => now >= x.start && now < x.end) ?? cues.findLast((x) => now >= x.start);
-          if (c) onCaption(c.text);
+          if (c && c.text !== caption) {
+            caption = c.text;
+            onCaption(c.text);
+          }
         };
       });
       audio.play().catch(() => {
         if (token !== this.token) return;
-        this.audio = null;
-        this.captionsOnly(lines, token, onCaption, done);
+        fallBack();
       });
       return;
     }
