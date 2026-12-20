@@ -18,6 +18,7 @@
 // typed is kept, in its own list, and sent with the visit id.
 
 import type { EngineEvent } from "./engine.ts";
+import type { HoldResult } from "./holdcheck.ts";
 import type { Storage } from "./ports.ts";
 import type { SessionObserver } from "./session.ts";
 
@@ -61,6 +62,8 @@ export interface PilotCounts {
   recommend: { yes: number; no: number };
   /** figure placements by how they came up */
   ar?: Partial<Record<ArResult, number>>;
+  /** figures watched for their first 20 s, by verdict (holdcheck.ts) */
+  held?: Partial<Record<HoldResult, number>>;
   /** tours started per sign code (?s=) */
   signs?: Record<string, number>;
 }
@@ -69,7 +72,7 @@ export interface PilotCounts {
 export interface PilotEvent {
   schema: typeof PILOT_SCHEMA;
   tour: string;
-  event: "opened" | "started" | "reached" | "completed" | "rated" | "recommend" | "ar" | "feedback";
+  event: "opened" | "started" | "reached" | "completed" | "rated" | "recommend" | "ar" | "held" | "feedback";
   mode?: PilotMode;
   platform?: Platform;
   stop?: string;
@@ -80,6 +83,10 @@ export interface PilotEvent {
   /** the sign the visitor scanned to open the tour */
   sign?: string;
   result?: ArResult;
+  /** "held" events: did the figure stay put for its first 20 s */
+  held?: HoldResult;
+  /** "held" events: the figure id */
+  figure?: string;
   feedback?: Feedback;
 }
 
@@ -217,6 +224,15 @@ export class PilotLog {
     this.emit({ event: "ar", result, mode: this.mode ?? undefined, platform: this.platform });
   }
 
+  /** A placed figure's 20-second verdict (holdcheck.ts). */
+  held(result: HoldResult, figure: string): void {
+    const c = this.counts();
+    const h = (c.held ??= {});
+    h[result] = (h[result] ?? 0) + 1;
+    this.save(c);
+    this.emit({ event: "held", held: result, figure, mode: this.mode ?? undefined, platform: this.platform });
+  }
+
   /** Optional words from the visitor. Empty feedback is not kept. Returns what was kept. */
   feedback(raw: { text?: string; from?: string; quoteOk?: boolean; stars?: number | null }): Feedback | null {
     const f: Feedback = {
@@ -252,6 +268,7 @@ export class PilotLog {
     c.ratings.forEach((n, i) => rows.push(["rating", `${i + 1} stars`, String(n)]));
     rows.push(["recommend", "yes", String(c.recommend.yes)], ["recommend", "no", String(c.recommend.no)]);
     for (const [r, n] of Object.entries(c.ar ?? {})) rows.push(["figure", r, String(n)]);
+    for (const [r, n] of Object.entries(c.held ?? {})) rows.push(["figure first 20 s", r, String(n)]);
     for (const [sgn, n] of Object.entries(c.signs ?? {})) rows.push(["park start from sign", sgn, String(n)]);
     const q = (x: string): string => (/[",\n]/.test(x) ? `"${x.replace(/"/g, '""')}"` : x);
     return rows.map((r) => r.map(q).join(",")).join("\n") + "\n";

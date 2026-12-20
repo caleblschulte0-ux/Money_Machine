@@ -3,18 +3,26 @@
 // (?s=), and a random visit id from the browser's crypto. Both pages use it.
 
 import { PilotLog, signCode, type PilotEvent } from "../core/pilot.ts";
-import { fetchAssets, browserStorage } from "./platform.ts";
+import { browserStorage, fetchSoon } from "./platform.ts";
 
 /** Anonymous pilot events go to config/pilot.json's report_url when one is set; otherwise nowhere. */
 async function sender(): Promise<((e: PilotEvent) => void) | null> {
   try {
-    const cfg = (await fetchAssets.json("config/pilot.json")) as { report_url?: string };
+    const r = await fetchSoon("config/pilot.json", 3000);
+    const cfg = (r.ok ? await r.json() : {}) as { report_url?: string };
     const url = cfg.report_url?.trim();
     if (!url) return null;
+    // text/plain keeps it a "simple" request: a cross-origin beacon with a
+    // JSON type is refused (Chrome throws), and no preflight is needed.
     return (e) => {
       const body = JSON.stringify(e);
-      if (!navigator.sendBeacon?.(url, new Blob([body], { type: "application/json" })))
-        void fetch(url, { method: "POST", body, keepalive: true, mode: "no-cors" }).catch(() => {});
+      let queued = false;
+      try {
+        queued = navigator.sendBeacon?.(url, new Blob([body], { type: "text/plain;charset=UTF-8" })) ?? false;
+      } catch {
+        queued = false;
+      }
+      if (!queued) void fetch(url, { method: "POST", body, keepalive: true, mode: "no-cors" }).catch(() => {});
     };
   } catch {
     return null;

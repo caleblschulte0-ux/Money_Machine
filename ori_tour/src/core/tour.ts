@@ -26,6 +26,7 @@ export function validateTour(input: unknown): string[] {
   if (t.schema !== SCHEMA) errs.push(`schema is ${String(t.schema)}, this player reads ${SCHEMA}`);
   for (const k of ["id", "title", "version", "status"]) if (!isStr(t[k])) errs.push(`${k} missing`);
   if (!isObj(t.start) || !isLatLon(t.start.position)) errs.push("start.position missing or invalid");
+  for (const k of ["backdrop", "sample"]) if (t[k] !== undefined && !isStr(t[k])) errs.push(`${k} must be text`);
   const safety = isObj(t.safety) ? t.safety : {};
   if (typeof safety.pictures_only_when_still !== "boolean") errs.push("safety.pictures_only_when_still missing");
   for (const k of ["still_below_mps", "still_for_seconds"]) if (!isNum(safety[k])) errs.push(`safety.${k} missing`);

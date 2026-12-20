@@ -1,0 +1,109 @@
+<!doctype html>
+<!-- Measures foot sliding in a figure's walk clip (tools/walkcheck.mjs drives it headless).
+     Not part of the app: it reads the same model and fit the app uses and reports, per leg,
+     how fast the planted foot moves backward relative to the body, which is the ground
+     speed the figure must move at for that foot not to slide. -->
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <base href="../" />
+    <link rel="stylesheet" href="css/ar.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "three": "./vendor/three.js",
+          "three/addons/exporters/USDZExporter.js": "./vendor/three.js",
+          "three/addons/loaders/GLTFLoader.js": "./vendor/three.js",
+          "three/addons/libs/meshopt_decoder.module.js": "./vendor/three.js",
+          "three/addons/webxr/XREstimatedLight.js": "./vendor/three.js",
+          "three/addons/environments/RoomEnvironment.js": "./vendor/three.js",
+          "three/addons/postprocessing/Pass.js": "./vendor/three.js",
+          "@sparkjsdev/spark": "./vendor/spark.js"
+        }
+      }
+    </script>
+  </head>
+  <body>
+    <script type="module">
+      import * as THREE from "three";
+      import { figureById } from "./dist/core/figures.js";
+      import { loadFigure } from "./dist/web/figures3d.js";
+      const id = new URLSearchParams(location.search).get("figure") ?? "woolly-mammoth";
+      const info = figureById(id);
+      const loaded = await loadFigure(info, 1);
+      const root = loaded.node;
+      root.updateMatrixWorld(true);
+      const mixer = loaded.mixer;
+      mixer.stopAllAction();
+      const walk = loaded.actions.walk;
+      walk.play();
+      let mesh = null;
+      root.traverse((o) => {
+        if (o.isSkinnedMesh && !mesh) mesh = o;
+      });
+      const legs = mesh.skeleton.bones.map((b, i) => [b.name, i]).filter(([n]) => n.startsWith("leg_"));
+      const pos = mesh.geometry.attributes.position,
+        si = mesh.geometry.attributes.skinIndex,
+        sw = mesh.geometry.attributes.skinWeight;
+      const v = new THREE.Vector3();
+      // per leg: the 20 lowest vertices bound mostly to it (its sole)
+      mixer.setTime(0);
+      root.updateMatrixWorld(true);
+      const soles = {};
+      for (const [name, bi] of legs) {
+        const cand = [];
+        for (let k = 0; k < pos.count; k++) {
+          for (let c = 0; c < 4; c++)
+            if (si.getComponent(k, c) === bi && sw.getComponent(k, c) > 0.6) {
+              mesh.getVertexPosition(k, v);
+              v.applyMatrix4(mesh.matrixWorld);
+              cand.push([v.y, k]);
+              break;
+            }
+        }
+        cand.sort((a, b) => a[0] - b[0]);
+        soles[name] = cand.slice(0, 20).map((c) => c[1]);
+      }
+      // forward is -z in the fitted frame; sample two strides
+      const dur = walk.getClip().duration,
+        fps = 60,
+        out = {};
+      for (const [name] of legs) out[name] = [];
+      for (let f = 0; f <= dur * fps; f++) {
+        mixer.setTime(f / fps);
+        root.updateMatrixWorld(true);
+        for (const [name] of legs) {
+          let y = 0,
+            z = 0;
+          for (const k of soles[name]) {
+            mesh.getVertexPosition(k, v);
+            v.applyMatrix4(mesh.matrixWorld);
+            y += v.y;
+            z += v.z;
+          }
+          out[name].push([f / fps, y / soles[name].length, z / soles[name].length]);
+        }
+      }
+      const res = {};
+      for (const [name, s] of Object.entries(out)) {
+        const minY = Math.min(...s.map((p) => p[1]));
+        const st = s.filter((p) => p[1] < minY + 0.02);
+        // planted foot moves toward +z (backward) relative to the body at this speed
+        let d = 0,
+          t = 0;
+        for (let i = 1; i < s.length; i++)
+          if (s[i][1] < minY + 0.02 && s[i - 1][1] < minY + 0.02) {
+            d += s[i][2] - s[i - 1][2];
+            t += s[i][0] - s[i - 1][0];
+          }
+        res[name] = {
+          stanceShare: +(st.length / s.length).toFixed(2),
+          backSpeedMps: +(d / t).toFixed(3),
+          liftCm: +((Math.max(...s.map((p) => p[1])) - minY) * 100).toFixed(1),
+        };
+      }
+      window.result = { figure: id, heightM: info.heightM, clipS: dur, legs: res };
+      document.body.textContent = JSON.stringify(window.result);
+    </script>
+  </body>
+</html>

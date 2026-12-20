@@ -147,9 +147,10 @@ export const FIGURES: readonly FigureInfo[] = [
       frontYawDeg: -90, // the model faces -x (checked: tools/build_figures.mjs --views)
       tint: null,
       idleClip: "Idle",
-      // ORI's in-place walk (tools/rig_mammoth.py: 2 s a stride, feet swing 12-15 degrees,
-      // about 0.5 m/s at 3 m tall); set by the stride geometry, check feet for sliding on a phone
-      walk: { clip: "Walk", heightsPerS: 0.17 },
+      // ORI's in-place walk (tools/rig_mammoth.py, 2 s a stride). Measured by tools/walkcheck.html
+      // (2026-12-16): a planted foot travels back at 0.45-0.47 m/s on three legs at 3 m tall
+      // (front right reads 0.71 over a short stance), so 0.15 heights/s = 0.45 m/s keeps them planted
+      walk: { clip: "Walk", heightsPerS: 0.15 },
       splat: null,
       // a coat up to 12 cm deep: woolly mammoth underwool was up to about 8 cm, under far longer guard hair; colours are an art choice
       fur: {
@@ -211,7 +212,7 @@ export const FIGURES: readonly FigureInfo[] = [
       frontYawDeg: -90, // the model faces -x (checked: tools/build_figures.mjs --views)
       tint: null,
       idleClip: "Idle",
-      walk: { clip: "Walk", heightsPerS: 0.17 },
+      walk: { clip: "Walk", heightsPerS: 0.15 },
       splat: null,
       fur: null,
     },

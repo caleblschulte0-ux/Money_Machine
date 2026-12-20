@@ -12,6 +12,10 @@
     <link rel="manifest" href="manifest.webmanifest" />
     <link rel="apple-touch-icon" href="assets/icon-192.png" />
     <link rel="stylesheet" href="css/tour.css" />
+    <script>
+      // the one-button meeting screen, before the app's code arrives on a slow signal
+      if (/[?&]demo=meeting\b/.test(location.search)) document.documentElement.classList.add("demo-meeting");
+    </script>
   </head>
   <body>
     <video id="cam" playsinline muted autoplay></video>
@@ -97,7 +101,8 @@
         <p id="introSub" class="muted"></p>
         <p id="introLength"></p>
         <ol id="introStops"></ol>
-        <button id="btnMeeting">Watch the tour from here</button>
+        <p id="introLoading" class="loading-note">Loading the tour…</p>
+        <button id="btnMeeting" disabled>Watch the tour from here</button>
         <p class="muted small-print">
           A few minutes, no walking: the tour plays itself along the real route, with the narration. Sound on.
         </p>
@@ -105,7 +110,7 @@
           Walk to each stop. When you get there, stand still and face the landmark: a short scene appears and the story
           plays. While you walk it's audio only.
         </p>
-        <p class="safety">
+        <p class="safety" id="introSafety">
           Stay on the paved paths and watch your footing. Look up from the screen while you walk, and keep back from the
           water's edge.
         </p>
@@ -114,12 +119,12 @@
         </p>
         <p id="introClosed" class="closed" hidden></p>
         <p id="introStatus" class="status"></p>
-        <button id="btnLive" class="ghost">Start at the park</button>
-        <button id="btnHere" class="ghost">Test it where you are</button>
+        <button id="btnLive" class="ghost" disabled>Start at the park</button>
+        <button id="btnHere" class="ghost" disabled>Test it where you are</button>
         <p class="muted small-print" id="hereHint">
           Moves the stops around you, a parking lot apart, so you can walk them anywhere.
         </p>
-        <button id="btnSim" class="ghost">Simulator (tap the map to stand)</button>
+        <button id="btnSim" class="ghost" disabled>Simulator (tap the map to stand)</button>
         <div class="links">
           <a class="ar-link" href="ar.html">Put a mammoth or a settler in one spot (AR)</a>
           <a class="ar-link" href="script.html">Read or print the full script</a>

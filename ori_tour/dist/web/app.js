@@ -70,6 +70,21 @@ async function main() {
     const display = phone ?? new GlassesDisplay();
     display.hud = params.get("hud") === "1";
     $("chipEdits").hidden = !editsApplied;
+    document.title = `${tour.title} tour`;
+    if (tour.backdrop)
+        document.body.style.setProperty("--backdrop", `url("${new URL(BASE + tour.backdrop, location.href).href}")`);
+    if (tour.sample) {
+        const flag = document.createElement("div");
+        flag.className = "sample-flag";
+        flag.textContent = tour.sample;
+        const top = document.getElementById("top");
+        if (top)
+            top.prepend(flag);
+        else
+            document.body.prepend(flag);
+    }
+    if (tour.safety.intro)
+        $("introSafety").textContent = tour.safety.intro;
     $("introTitle").textContent = tour.title;
     $("introSub").textContent = tour.subtitle;
     $("introStatus").textContent = tour.status;
@@ -369,7 +384,7 @@ async function main() {
     const showEnd = () => {
         $("endSummary").textContent = endSummary(tour, map);
         const isMeeting = currentMode === "meeting";
-        $("endTitle").textContent = isMeeting ? "That's the Falls Park tour" : "You finished the tour";
+        $("endTitle").textContent = isMeeting ? `That's the ${tour.title} tour` : "You finished the tour";
         $("endMeeting").hidden = !isMeeting;
         $("endRate").hidden = isMeeting;
         $("endCard").hidden = false;
@@ -447,6 +462,10 @@ async function main() {
     $("btnHere").onclick = () => void start("here");
     $("btnSim").onclick = () => void start(preset === "replay" ? "replay" : "sim");
     $("btnMeeting").onclick = () => void start("meeting");
+    // ready: the buttons work from here (a closed tour keeps "Start at the park" off)
+    for (const id of ["btnMeeting", "btnLive", "btnHere", "btnSim"])
+        $(id).disabled = id === "btnLive" && !live.open;
+    $("introLoading").hidden = true;
     const auto = params.get("autostart");
     if (auto === "sim" || auto === "replay")
         void start(auto);
@@ -459,5 +478,13 @@ async function main() {
     });
 }
 main().catch((e) => {
-    document.body.innerHTML = `<p style="padding:24px;color:#fff">Could not load the tour: ${e instanceof Error ? e.message : String(e)}</p>`;
+    // the package did not load (no signal on a first visit, or a bad deploy): say so and offer a retry
+    const note = document.getElementById("introLoading");
+    const why = e instanceof Error ? e.message : String(e);
+    if (note) {
+        note.classList.add("bad");
+        note.innerHTML = `The tour could not load (${why.replace(/[<>&]/g, "")}). Check the signal and <a href="" style="color:inherit">try again</a>.`;
+    }
+    else
+        document.body.innerHTML = `<p style="padding:24px;color:#fff">Could not load the tour: ${why}</p>`;
 });

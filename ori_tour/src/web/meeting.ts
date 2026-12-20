@@ -22,6 +22,8 @@ import type { SimulatedSensors } from "./sensors.ts";
 export const WALK_MPS = 1.4;
 export const DEMO_SPEEDUP = 12;
 const STEP_MS = 200;
+/** Longest the demo waits for its sound and pictures before it starts anyway. */
+const WARM_MAX_MS = 12000;
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string): T => {
   const el = document.getElementById(id);
@@ -84,7 +86,45 @@ export class MeetingDemo {
         if (f && !this.usdz.has(f.id)) this.usdz.set(f.id, prefetchUsdz(f.file.usdz));
       }
     }
+    await this.warm();
     await this.walk();
+  }
+
+  /**
+   * Fetch every stop's narration, captions and scene art before the walk
+   * starts, so a weak meeting-room signal does not cut the story mid-stop.
+   * Says how far it got on the banner; gives up waiting after WARM_MAX_MS and
+   * plays anyway (a stop whose sound is late goes on as captions).
+   */
+  private async warm(): Promise<void> {
+    const files = new Set<string>();
+    for (const s of this.d.tour.stops) {
+      if (s.narration.held) continue;
+      if (s.narration.audio) files.add(s.narration.audio);
+      if (s.narration.cues) files.add(s.narration.cues);
+      for (const l of s.scene.layers ?? []) files.add(l.src);
+    }
+    if (!files.size) return;
+    const banner = $("demoBanner");
+    const plain = banner.textContent ?? "";
+    let got = 0;
+    const show = (): void => {
+      banner.textContent = `Getting the tour ready… ${got} of ${files.size}`;
+    };
+    show();
+    const all = Promise.all(
+      [...files].map((f) =>
+        fetch(f)
+          .then((r) => r.arrayBuffer())
+          .catch(() => null)
+          .finally(() => {
+            got++;
+            show();
+          }),
+      ),
+    );
+    await Promise.race([all, sleep(WARM_MAX_MS)]);
+    banner.textContent = plain;
   }
 
   stop(): void {

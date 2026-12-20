@@ -56,8 +56,20 @@
         },
         "note": {
           "type": "string"
+        },
+        "intro": {
+          "type": "string",
+          "minLength": 1
         }
       }
+    },
+    "backdrop": {
+      "type": "string",
+      "minLength": 1
+    },
+    "sample": {
+      "type": "string",
+      "minLength": 1
     },
     "start": {
       "type": "object",

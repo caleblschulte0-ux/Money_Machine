@@ -130,6 +130,8 @@ export interface Safety {
   still_for_seconds: number;
   keep_lower_field_clear?: boolean;
   note?: string;
+  /** The safety line on the first screen and the printed script, in this site's own words. */
+  intro?: string;
 }
 
 export interface Tour {
@@ -143,6 +145,10 @@ export interface Tour {
   safety: Safety;
   start: { name: string; position: LatLon; note?: string };
   stops: Stop[];
+  /** Optional photo behind the simulated walk and the meeting demo, relative to the package (e.g. "backdrop.jpg"). */
+  backdrop?: string;
+  /** Marks a package that is a worked example, not a real tour: shown on every screen. */
+  sample?: string;
 }
 
 export interface MapLeg {
