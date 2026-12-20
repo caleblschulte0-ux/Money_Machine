@@ -14,6 +14,7 @@
 //   ?tour=<id>         another package under content/
 //   ?demo=meeting      a first screen with one button: the meeting-room demo
 //   ?stats=1           this phone's anonymous pilot counts on the first screen
+import { startSharing } from "./groupweb.js";
 import { bearing, distance, ll, offset, turn } from "../core/geo.js";
 import { pilotSummary } from "../core/pilot.js";
 import { relocate } from "../core/relocate.js";
@@ -101,7 +102,7 @@ async function main() {
         $("btnLive").disabled = true;
     }
     $("introLength").textContent =
-        `${tour.stops.length} stops · about ${Math.round(map.legs.reduce((n, l) => n + l.metres, 0) / 10) * 10} m of paved path`;
+        `${tour.stops.length} stops · about ${Math.round(map.legs.reduce((n, l) => n + l.metres, 0) / 10) * 10} m of walking path`;
     let session = null;
     let recorder = null;
     let geo = null;
@@ -120,7 +121,7 @@ async function main() {
         else
             display.bind(s);
         session = s;
-        window.oriTour = { session: s, tour: t, map: m, sim: () => sim };
+        window.oriTour = { session: s, tour: t, map: m, sim: () => sim, audio };
         await s.start(sources);
         return s;
     };
@@ -128,6 +129,24 @@ async function main() {
         geo = new GeolocationSource();
         return { location: geo, heading: compass, motion: new AccelerometerSource() };
     };
+    // -------------------------------------------------------------- listen together
+    let sharing = null;
+    const share = async () => {
+        if (sharing)
+            return void ($("groupPanel").hidden = false);
+        try {
+            sharing = await startSharing({ tourFolder: TOUR_ID, session: () => session, audio });
+            const s = sharing;
+            const stop = s.stop;
+            s.stop = () => (stop(), (sharing = null));
+            $("groupStop").onclick = () => s.stop();
+        }
+        catch (e) {
+            $("groupLink").textContent = `Could not start a group: ${e instanceof Error ? e.message : String(e)}`;
+        }
+    };
+    $("btnGroup").onclick = () => void share();
+    $("mtGroup").onclick = () => void share();
     // -------------------------------------------------------------- modes
     let currentMode = "live";
     let meeting = null;

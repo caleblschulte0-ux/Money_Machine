@@ -32,9 +32,11 @@ runs the build. This folder is the tour player and its content package.
   - Mill content waits on a Siouxland Heritage Museums check.
 - **The app never claims what is not built.** The promo video describes
   recognising what you look at, water-edge cutoff and group audio sync.
-  Recognition and water-edge cutoff do not exist. Group audio is planned in
-  the core and shown on `groups.html` with simulated walkers; the link
-  between groups' glasses does not exist yet, so never claim it works live. Offline play now does (below).
+  Recognition and water-edge cutoff do not exist. Coordination BETWEEN groups
+  (no two groups talking over each other) is planned in the core and shown on
+  `groups.html` with simulated walkers only. Listening together WITHIN one
+  group now works between real phones (below, 2026-12-20), tested between two
+  browser pages over a local relay, not yet on two real phones at the park. Offline play now does (below).
 - **Pictures only when the visitor stands still**, with one exception:
   between stops, walking is audio only. At a stop, a world-locked figure may
   stay visible while the visitor walks around it (Caleb's requirement,
@@ -291,6 +293,33 @@ first try away from the park.
   (`held`, `figure`), which the collector keeps. Quick Look tells the page
   nothing, so iPhone placements are not judged. `test/holdcheck.test.ts`.
 
+## Listening together (2026-12-20)
+
+- One phone leads (any mode: park, here, meeting demo): "Listen together"
+  starts a group and shows a 5-letter code, the listen link and its QR.
+  Other phones open `listen.html?g=<code>` (or type the code), tap Join, and
+  hear the leader's story at the same moment and see its scene while the
+  LEADER is still and facing. A follower runs no engine of its own.
+- Core `src/core/groupsync.ts`: `GroupLeader` answers clock pings and says
+  where it is (`LeaderState`: stop, showing, caption, audio file, position,
+  leader clock) every 400 ms and on any change; `GroupFollower` keeps the
+  leader's clock (`estimateOffset`, least-delayed of 12 pings) and closes the
+  gap with `catchUp` (rate within 3%, pitch kept; jump past 250 ms). Ports:
+  `GroupLink` (bytes) and `SyncPlayer` (play a file at a position).
+  `test/groupsync.test.ts` simulates clocks seconds apart, 40-400 ms radio,
+  lost packets, slow loads: within 30-40 ms.
+- Web port `src/web/grouplink.ts`: WebRTC data channels via PeerJS
+  (vendor/peerjs.js, MIT), signalling server in `config/group.json` (empty =
+  PeerJS's free public server, no account, no uptime promise; a self-hosted
+  PeerJS server is the production answer). `?peer=host:port` uses a local one.
+  The leader's audio position comes from `WebAudio.nowPlaying()`; followers
+  play with `SyncAudio` (one element unlocked in the Join tap). The QR is
+  vendor/qr.js (qrcode-generator, MIT).
+- `tools/group_check.cjs`: two Chromium pages over a local PeerJS server,
+  prints the gap each second (2026-12-20: -80..-107 ms at the first second,
+  then within about 30 ms). The cloud session cannot reach 0.peerjs.com, so the public
+  server path is unverified until two phones try it.
+
 ## A new destination is content only (2026-12-16, docs/NEW_SITE.md)
 
 - Every site is one folder `content/<folder>/` opened with `?tour=<folder>`
@@ -306,6 +335,11 @@ first try away from the park.
 - `test/sites.test.ts` holds EVERY folder under content/ to the same rules
   (schema + validator, audio matches words, files exist and are offline,
   figures real, route in order) and checks a fresh template is valid.
+- `content/good-earth-sample/` (Good Earth State Park at Blood Run, the top
+  prospect): written only from GFP's own park page; no figures (no bison
+  model, and no people unless the tribes co-author them); stop 3 is `held`
+  for the Omaha, Ponca, Ioway and Otoe nations; the safety line says the
+  mounds are graves. A pitch prop, never a tour.
 - `content/mammoth-site-sample/` is the worked example (The Mammoth Site,
   Hot Springs): three stops written only from Wikipedia, approximate spots,
   generated narration, library figures, marked SAMPLE and "not affiliated"

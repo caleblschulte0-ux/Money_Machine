@@ -13,6 +13,7 @@ export default tseslint.config(
       "sw.js",
       "eslint.config.js",
       "tools/*.mjs",
+      "tools/*.cjs",
       "collector/",
       "test/fakexr.js",
     ],

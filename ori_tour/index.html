@@ -54,13 +54,26 @@
         <button id="btnCam" class="ghost">Camera</button>
         <button id="btnMute" class="ghost">Sound on</button>
         <button id="btnSources" class="ghost">Sources</button>
+        <button id="btnGroup" class="ghost">Listen together</button>
         <button id="btnRecenter" class="ghost" hidden>Re-centre here</button>
+      </div>
+      <div id="groupPanel" class="group-panel" hidden>
+        <div id="groupQr" class="group-qr"></div>
+        <div class="group-head">Listen together · code <b id="groupCode">…</b></div>
+        <div class="small">
+          On the other phones open <a id="groupLink" target="_blank" rel="noopener">…</a>, or the listen page and type
+          the code. They hear this phone's story at the same moment and see its scene.
+        </div>
+        <div class="group-foot">
+          <span id="groupCount"></span><button id="groupStop" class="ghost">Stop sharing</button>
+        </div>
       </div>
       <div id="meetingBar" class="buttons meeting-bar" hidden>
         <button id="mtFigure" hidden>Put the figure on this table</button>
         <button id="mtAhead" class="ghost">Skip ahead</button>
         <button id="mtMute" class="ghost">Sound on</button>
         <button id="mtSources" class="ghost">Sources</button>
+        <button id="mtGroup" class="ghost">Listen together</button>
         <button id="mtRestart" class="ghost">Start over</button>
       </div>
       <div id="simPanel" class="panel" hidden>

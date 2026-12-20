@@ -57,3 +57,39 @@ await build({
 });
 copyFileSync(join(root, "node_modules/@sparkjsdev/spark/LICENSE"), join(root, "vendor/spark.LICENSE"));
 console.log(`vendor/spark.js: spark ${sparkVersion}`);
+
+// PeerJS (WebRTC data channels with a public signalling server, MIT): only
+// loaded by a page that listens together (src/web/grouplink.ts).
+const peerVersion = JSON.parse(readFileSync(join(root, "node_modules/peerjs/package.json"), "utf8")).version;
+await build({
+  stdin: { contents: 'export { Peer } from "peerjs";', resolveDir: root },
+  bundle: true,
+  format: "esm",
+  minify: true,
+  target: "es2022",
+  legalComments: "none",
+  banner: {
+    js: `/* PeerJS ${peerVersion} (peerjs.com), MIT licence (vendor/peerjs.LICENSE). Built by tools/vendor_three.mjs. */`,
+  },
+  outfile: join(root, "vendor/peerjs.js"),
+  logLevel: "warning",
+});
+copyFileSync(join(root, "node_modules/peerjs/LICENSE"), join(root, "vendor/peerjs.LICENSE"));
+console.log(`vendor/peerjs.js: peerjs ${peerVersion}`);
+
+// qrcode-generator (Kazuhiko Arase, MIT): the group code as a QR on the leading phone.
+const qrVersion = JSON.parse(readFileSync(join(root, "node_modules/qrcode-generator/package.json"), "utf8")).version;
+await build({
+  stdin: { contents: 'import qrcode from "qrcode-generator"; export { qrcode };', resolveDir: root },
+  bundle: true,
+  format: "esm",
+  minify: true,
+  target: "es2022",
+  legalComments: "none",
+  banner: {
+    js: `/* qrcode-generator ${qrVersion} (Kazuhiko Arase), MIT licence (see its header in node_modules). Built by tools/vendor_three.mjs. */`,
+  },
+  outfile: join(root, "vendor/qr.js"),
+  logLevel: "warning",
+});
+console.log(`vendor/qr.js: qrcode-generator ${qrVersion}`);

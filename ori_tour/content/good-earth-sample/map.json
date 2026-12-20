@@ -1,0 +1,55 @@
+{
+  "attribution": "",
+  "layers": {},
+  "labels": [],
+  "legs": [
+    {
+      "from": "start",
+      "to": "gathering",
+      "routed": false,
+      "metres": 140,
+      "line": [
+        [
+          43.47997,
+          -96.61351
+        ],
+        [
+          43.4802,
+          -96.6118
+        ]
+      ]
+    },
+    {
+      "from": "gathering",
+      "to": "trade",
+      "routed": false,
+      "metres": 175,
+      "line": [
+        [
+          43.4802,
+          -96.6118
+        ],
+        [
+          43.4808,
+          -96.6098
+        ]
+      ]
+    },
+    {
+      "from": "trade",
+      "to": "the-land",
+      "routed": false,
+      "metres": 152,
+      "line": [
+        [
+          43.4808,
+          -96.6098
+        ],
+        [
+          43.4812,
+          -96.608
+        ]
+      ]
+    }
+  ]
+}
