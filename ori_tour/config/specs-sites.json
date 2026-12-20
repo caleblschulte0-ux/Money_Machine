@@ -1,0 +1,5 @@
+{
+  "schema": "ori.specs-sites/1",
+  "note": "Custom Location IDs for Snap Specs, by stop id. Falls Park is not scanned yet: nobody at ORI has held a pair. To add one, scan the stop with the Custom Locations Lens on a pair of Specs, publish it, and add {\"locationId\": \"<ID>\", \"at\": {\"x\": 0, \"y\": 0, \"z\": 0}, \"yawDeg\": 0} under its stop id, with `at` (metres) and `yawDeg` read off the scan mesh in Lens Studio. See docs/GLASSES_PORT.md.",
+  "sites": {}
+}

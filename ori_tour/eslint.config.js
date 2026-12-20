@@ -15,6 +15,7 @@ export default tseslint.config(
       "tools/*.mjs",
       "tools/*.cjs",
       "collector/",
+      "test/fakexr.js",
     ],
   },
   js.configs.recommended,
@@ -41,8 +42,24 @@ export default tseslint.config(
     rules: { "@typescript-eslint/no-floating-promises": "off" },
   },
   {
-    // The portability rule: core code may not reach for a platform. Use a port.
-    files: ["src/core/**/*.ts"],
+    // The Lens component talks to Lens Studio's globals, declared here only as stand-ins
+    // (ports/lens/component/lens-globals.d.ts) that return `any`: Lens Studio's own types check it.
+    files: ["ports/lens/component/**/*.ts"],
+    languageOptions: { parserOptions: { project: "ports/lens/component/tsconfig.json", projectService: false } },
+    rules: {
+      "@typescript-eslint/no-unsafe-assignment": "off",
+      "@typescript-eslint/no-unsafe-member-access": "off",
+      "@typescript-eslint/no-unsafe-call": "off",
+      "@typescript-eslint/no-unsafe-return": "off",
+      "@typescript-eslint/no-unsafe-argument": "off",
+      // Lens Studio modules are loaded with require("LensStudio:...") (Snap's documented form)
+      "@typescript-eslint/no-require-imports": "off",
+    },
+  },
+  {
+    // The portability rule: core code, and the device ports built on it (a Lens Studio
+    // script has no DOM, no Node, no timers), may not reach for a platform. Use a port.
+    files: ["src/core/**/*.ts", "ports/lens/*.ts"],
     rules: {
       "no-restricted-globals": [
         "error",

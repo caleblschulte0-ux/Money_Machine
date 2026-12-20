@@ -1,0 +1,10 @@
+{
+  "//": "Type-checks the Lens component against STAND-IN Lens globals (lens-globals.d.ts). Lens Studio's own StudioLib.d.ts is the truth on a machine that has it.",
+  "extends": "../../../tsconfig.base.json",
+  "compilerOptions": {
+    "lib": ["ES2023"],
+    "types": [],
+    "noEmit": true
+  },
+  "include": ["OriTour.ts", "lens-globals.d.ts"]
+}

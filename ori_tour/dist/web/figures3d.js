@@ -10,6 +10,7 @@
 import * as THREE from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
+import { ARRIVE_BLEND_S, arrivalWalk } from "../core/figures.js";
 import { growFur } from "./fur3d.js";
 import { loadSplat, splatsAvailable } from "./splat3d.js";
 /** Deterministic noise, so a figure looks the same on every load and every device. */
@@ -323,4 +324,32 @@ export async function loadFigure(info, scale = 1) {
         console.warn(`figure ${info.id}: model failed, showing the stand-in`, e);
         return { node: fitToSize(buildFigure(info.standIn), height), mixer: null, source: "stand-in" };
     }
+}
+/**
+ * Walking in (src/core/figures.ts arrivalWalk): the model starts one height
+ * behind its anchored spot, plays its walk and steps forward onto the spot,
+ * then blends into the idle. Only the model moves; its shadow and the anchor
+ * stay on the spot. Returns false once it has arrived.
+ */
+export function stepArrival(info, scale, loaded, bornMs, nowMs, walking) {
+    const walk = loaded.actions?.walk ?? null;
+    if (!walk)
+        return false;
+    const a = arrivalWalk(info, scale, (nowMs - bornMs) / 1000);
+    // figures face -z (fitToSize), so "behind" is +z
+    loaded.node.position.z = a.backM;
+    if (a.walking && !walking) {
+        loaded.actions?.idle?.stop();
+        walk.reset().play();
+    }
+    if (!a.walking && walking) {
+        const idle = loaded.actions?.idle;
+        if (idle) {
+            idle.reset().play();
+            walk.crossFadeTo(idle, ARRIVE_BLEND_S, false);
+        }
+        else
+            walk.fadeOut(ARRIVE_BLEND_S);
+    }
+    return a.walking;
 }
