@@ -15,6 +15,7 @@
 //   ?demo=meeting      a first screen with one button: the meeting-room demo
 //   ?stats=1           this phone's anonymous pilot counts on the first screen
 
+import { startSharing, type Sharing } from "./groupweb.ts";
 import { bearing, distance, ll, offset, turn } from "../core/geo.ts";
 import { pilotSummary, type PilotMode } from "../core/pilot.ts";
 import { relocate } from "../core/relocate.ts";
@@ -114,7 +115,7 @@ async function main(): Promise<void> {
     $<HTMLButtonElement>("btnLive").disabled = true;
   }
   $("introLength").textContent =
-    `${tour.stops.length} stops · about ${Math.round(map.legs.reduce((n, l) => n + l.metres, 0) / 10) * 10} m of paved path`;
+    `${tour.stops.length} stops · about ${Math.round(map.legs.reduce((n, l) => n + l.metres, 0) / 10) * 10} m of walking path`;
 
   let session: TourSession | null = null;
   let recorder: Recorder | null = null;
@@ -137,7 +138,7 @@ async function main(): Promise<void> {
     if (phone) phone.bind(s, m, audio);
     else (display as GlassesDisplay).bind(s);
     session = s;
-    window.oriTour = { session: s, tour: t, map: m, sim: () => sim };
+    window.oriTour = { session: s, tour: t, map: m, sim: () => sim, audio };
     await s.start(sources);
     return s;
   };
@@ -146,6 +147,24 @@ async function main(): Promise<void> {
     geo = new GeolocationSource();
     return { location: geo, heading: compass, motion: new AccelerometerSource() };
   };
+
+  // -------------------------------------------------------------- listen together
+
+  let sharing: Sharing | null = null;
+  const share = async (): Promise<void> => {
+    if (sharing) return void ($("groupPanel").hidden = false);
+    try {
+      sharing = await startSharing({ tourFolder: TOUR_ID, session: () => session, audio });
+      const s = sharing;
+      const stop = s.stop;
+      s.stop = () => (stop(), (sharing = null));
+      $("groupStop").onclick = () => s.stop();
+    } catch (e) {
+      $("groupLink").textContent = `Could not start a group: ${e instanceof Error ? e.message : String(e)}`;
+    }
+  };
+  $("btnGroup").onclick = () => void share();
+  $("mtGroup").onclick = () => void share();
 
   // -------------------------------------------------------------- modes
 
@@ -490,7 +509,7 @@ async function main(): Promise<void> {
 
 declare global {
   interface Window {
-    oriTour?: { session: TourSession; tour: Tour; map: TourMap; sim: () => SimulatedSensors | null };
+    oriTour?: { session: TourSession; tour: Tour; map: TourMap; sim: () => SimulatedSensors | null; audio: WebAudio };
   }
 }
 

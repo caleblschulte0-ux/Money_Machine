@@ -1,0 +1,63 @@
+/* listen.html: a follower phone */
+body.listen {
+  display: flex;
+  flex-direction: column;
+  min-height: 100dvh;
+}
+.listen-join,
+.listen-follow {
+  position: relative;
+  z-index: 2;
+  padding: max(16px, env(safe-area-inset-top)) 18px 18px;
+}
+.listen-join h1 {
+  margin: 6px 0;
+  font-size: 30px;
+}
+.listen-join label {
+  display: block;
+  margin: 16px 0 10px;
+  color: var(--subtle);
+}
+.listen-join input {
+  display: block;
+  width: 100%;
+  margin-top: 6px;
+  font: inherit;
+  font-size: 26px;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--ink);
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 10px 12px;
+}
+.listen-join button {
+  width: 100%;
+}
+.listen-follow header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+}
+.listen-follow main {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  margin-top: 14px;
+}
+.l-stop {
+  font-weight: 700;
+  font-size: 18px;
+}
+.l-wait {
+  text-align: center;
+  margin-top: 30px;
+}
+.listen-follow .buttons {
+  margin-top: 16px;
+  justify-content: center;
+}

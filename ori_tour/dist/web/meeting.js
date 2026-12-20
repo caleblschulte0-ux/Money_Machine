@@ -202,5 +202,5 @@ export class MeetingDemo {
 /** The end card's words, from the package: never a claim the tour does not make. */
 export function endSummary(tour, map) {
     const metres = Math.round(map.legs.reduce((n, l) => n + l.metres, 0) / 10) * 10;
-    return `${tour.stops.length} stops · about ${metres} m of paved path · about ${realMinutes(tour, map)} minutes on foot`;
+    return `${tour.stops.length} stops · about ${metres} m of walking path · about ${realMinutes(tour, map)} minutes on foot`;
 }

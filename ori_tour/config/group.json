@@ -1,0 +1,4 @@
+{
+  "note": "Where phones find each other to listen together (src/web/grouplink.ts). Empty peer = PeerJS's free public server (0.peerjs.com, no account, no SLA). A self-hosted PeerJS server goes here: {\"host\": \"...\", \"port\": 443, \"path\": \"/\", \"secure\": true}.",
+  "peer": {}
+}
