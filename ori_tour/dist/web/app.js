@@ -142,7 +142,11 @@ async function main() {
             $("groupStop").onclick = () => s.stop();
         }
         catch (e) {
-            $("groupLink").textContent = `Could not start a group: ${e instanceof Error ? e.message : String(e)}`;
+            $("groupLink").textContent = "";
+            $("groupCode").textContent = "—";
+            const st = $("groupState");
+            st.hidden = false;
+            st.textContent = `Couldn't start a group. ${e instanceof Error ? e.message : String(e)}`;
         }
     };
     $("btnGroup").onclick = () => void share();

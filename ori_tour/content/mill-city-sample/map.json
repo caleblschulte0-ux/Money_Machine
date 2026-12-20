@@ -1,0 +1,55 @@
+{
+  "attribution": "",
+  "layers": {},
+  "labels": [],
+  "legs": [
+    {
+      "from": "start",
+      "to": "largest",
+      "routed": false,
+      "metres": 48,
+      "line": [
+        [
+          44.9795,
+          -93.2574
+        ],
+        [
+          44.97975,
+          -93.2569
+        ]
+      ]
+    },
+    {
+      "from": "largest",
+      "to": "1878",
+      "routed": false,
+      "metres": 45,
+      "line": [
+        [
+          44.97975,
+          -93.2569
+        ],
+        [
+          44.98,
+          -93.25645
+        ]
+      ]
+    },
+    {
+      "from": "1878",
+      "to": "ruins",
+      "routed": false,
+      "metres": 52,
+      "line": [
+        [
+          44.98,
+          -93.25645
+        ],
+        [
+          44.9803,
+          -93.25595
+        ]
+      ]
+    }
+  ]
+}

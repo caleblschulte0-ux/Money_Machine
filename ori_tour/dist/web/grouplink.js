@@ -25,66 +25,135 @@ export const cleanCode = (raw) => raw
     .replace(/[^a-z0-9]/g, "")
     .slice(0, 8);
 const peerId = (code) => `ori-group-${code}`;
-async function peerOptions() {
+/** Rendezvous servers to try, in order: `?peer=host:port`, else config/group.json `peers`, else PeerJS's public one. */
+async function servers() {
     const local = new URLSearchParams(location.search).get("peer");
     if (local) {
         const [host, port] = local.split(":");
-        return { host, port: Number(port ?? 9000), path: "/", secure: location.protocol === "https:" };
+        return [{ host, port: Number(port ?? 9000), path: "/", secure: location.protocol === "https:" }];
     }
     try {
         const r = await fetchSoon("config/group.json", 3000);
-        if (r.ok)
-            return (await r.json()).peer ?? {};
+        if (r.ok) {
+            const cfg = (await r.json());
+            if (Array.isArray(cfg.peers) && cfg.peers.length)
+                return cfg.peers;
+        }
     }
     catch {
-        /* PeerJS defaults: its public server */
+        /* fall through to PeerJS's public server */
     }
-    return {};
+    return [{}];
 }
-async function makePeer(id) {
-    const mod = (await import(__rewriteRelativeImportExtension(new URL("../../vendor/peerjs.js", import.meta.url).href)));
-    const opts = await peerOptions();
+let PeerClass = null;
+async function peerClass() {
+    PeerClass ??= (await import(__rewriteRelativeImportExtension(new URL("../../vendor/peerjs.js", import.meta.url).href))).Peer;
+    return PeerClass;
+}
+export class GroupError extends Error {
+    kind;
+    constructor(kind, message) {
+        super(message);
+        this.kind = kind;
+    }
+}
+/** Plain words for what went wrong, for a visitor, not a developer. */
+export const NO_SERVER = "Can't reach the group server from this network. Try Wi-Fi or mobile data, or each phone can play the tour on its own.";
+async function openPeer(id, server) {
+    const Peer = await peerClass();
     return new Promise((resolve, reject) => {
-        const p = id ? new mod.Peer(id, opts) : new mod.Peer(undefined, opts);
-        const t = setTimeout(() => reject(new Error("could not reach the group server")), 12000);
+        const p = id ? new Peer(id, server) : new Peer(undefined, server);
+        const t = setTimeout(() => (p.destroy(), reject(new GroupError("no-server", NO_SERVER))), 10000);
         p.on("open", () => (clearTimeout(t), resolve(p)));
         p.on("error", (e) => {
             clearTimeout(t);
-            reject(new Error(e.type === "unavailable-id" ? "that group code is taken" : (e.message ?? String(e.type))));
+            if (e.type === "unavailable-id")
+                reject(new GroupError("taken", "that group code is taken"));
+            else if (["network", "server-error", "socket-error", "socket-closed", "browser-incompatible"].includes(e.type ?? ""))
+                reject(new GroupError("no-server", NO_SERVER));
+            else
+                reject(new GroupError("other", e.message ?? String(e.type)));
+            p.destroy();
         });
     });
 }
-/** Start a group on this phone; others join with the code. */
-export async function hostGroup() {
-    let peer = null;
-    let code = "";
-    for (let i = 0; i < 3 && !peer; i++) {
-        code = newCode();
+/** A peer on the first server that answers. */
+async function anyPeer(id) {
+    let last = null;
+    for (const server of await servers()) {
         try {
-            peer = await makePeer(peerId(code));
+            return { peer: await openPeer(id, server), server };
         }
         catch (e) {
-            if (!(e instanceof Error && /taken/.test(e.message)))
+            if (e instanceof GroupError && e.kind === "taken")
                 throw e;
+            last = e;
         }
     }
-    if (!peer)
-        throw new Error("no free group code; try again");
+    throw last instanceof GroupError ? last : new GroupError("no-server", NO_SERVER);
+}
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+const CODE_KEY = "ori.group.code";
+/**
+ * Start a group on this phone; others join with the code. A page reload
+ * keeps the same code (sessionStorage), so listeners find it again.
+ */
+export async function hostGroup(status = () => { }) {
+    let code = cleanCode(sessionStorage.getItem(CODE_KEY) ?? "") || newCode();
+    let got = null;
+    for (let i = 0; i < 6 && !got; i++) {
+        try {
+            got = await anyPeer(peerId(code));
+        }
+        catch (e) {
+            if (!(e instanceof GroupError && e.kind === "taken"))
+                throw e;
+            // after a reload the server may still hold our old code for a moment
+            if (i < 2 && sessionStorage.getItem(CODE_KEY) === code)
+                await wait(1500);
+            else
+                code = newCode();
+        }
+    }
+    if (!got)
+        throw new GroupError("other", "no free group code; try again");
+    sessionStorage.setItem(CODE_KEY, code);
     const conns = new Set();
     const fns = [];
     let count = () => { };
-    const p = peer;
+    const p = got.peer;
+    let closed = false;
+    const say = () => count(conns.size);
     p.on("connection", (c) => {
-        c.on("open", () => (conns.add(c), count(conns.size)));
-        c.on("close", () => (conns.delete(c), count(conns.size)));
-        c.on("error", () => (conns.delete(c), count(conns.size)));
+        c.on("open", () => (conns.add(c), say()));
+        c.on("close", () => (conns.delete(c), say()));
+        c.on("error", () => (conns.delete(c), say()));
         c.on("data", (d) => {
             if (isGroupMessage(d))
                 for (const f of fns)
                     f(d, (r) => c.open && c.send(r));
         });
     });
-    p.on("disconnected", () => p.reconnect()); // the signalling socket dropped; data channels stay up
+    // the server link dropped: phones already listening stay connected phone to phone; new ones wait
+    p.on("disconnected", () => {
+        if (closed)
+            return;
+        status("Lost the group server. Phones already listening keep playing; reconnecting so others can join…", false);
+        const retry = (n) => {
+            if (closed)
+                return;
+            try {
+                p.reconnect();
+            }
+            catch {
+                /* try again below */
+            }
+            setTimeout(() => !closed && p.disconnected && retry(n + 1), Math.min(10000, 1000 * 2 ** n));
+        };
+        retry(0);
+    });
+    p.on("open", () => !closed && status("Ready", true));
+    status("Ready", true);
     return {
         code,
         link: {
@@ -100,38 +169,111 @@ export async function hostGroup() {
         },
         listeners: () => conns.size,
         onListeners: (fn) => void (count = fn),
-        close: () => p.destroy(),
+        close: () => {
+            closed = true;
+            sessionStorage.removeItem(CODE_KEY);
+            p.destroy();
+        },
     };
 }
-/** Join the group with this code. Resolves once the channel to the leader is open. */
-export async function joinGroup(code, onLost) {
-    const peer = await makePeer();
+/** With no word from the leader this long, the follower reconnects, ms. */
+export const REJOIN_SILENT_MS = 6000;
+/**
+ * Join the group with this code and STAY joined: a dropped connection, a
+ * leader page reload or a network change is retried on its own, with the
+ * status said in plain words. Resolves once first connected; rejects only if
+ * the first try finds no such group or no server.
+ */
+export async function joinGroup(code, status = () => { }) {
+    const target = peerId(cleanCode(code));
     const fns = [];
-    const conn = await new Promise((resolve, reject) => {
-        const c = peer.connect(peerId(cleanCode(code)), { reliable: false });
-        const t = setTimeout(() => reject(new Error("no group with that code is open")), 12000);
-        peer.on("error", (e) => {
-            clearTimeout(t);
-            reject(new Error(e.type === "peer-unavailable" ? "no group with that code is open" : (e.message ?? "")));
+    let peer = null;
+    let conn = null;
+    let heard = Date.now();
+    let closed = false;
+    let attempt = 0;
+    let reconnecting = false;
+    const connectOnce = async () => {
+        if (!peer || peer.destroyed)
+            peer = (await anyPeer()).peer;
+        else if (peer.disconnected)
+            peer.reconnect();
+        const p = peer;
+        conn = await new Promise((resolve, reject) => {
+            const c = p.connect(target, { reliable: false });
+            const t = setTimeout(() => (c.close(), reject(new GroupError("no-group", "No group with that code is open."))), 10000);
+            const onErr = (e) => {
+                clearTimeout(t);
+                reject(e.type === "peer-unavailable"
+                    ? new GroupError("no-group", "No group with that code is open.")
+                    : new GroupError("no-server", NO_SERVER));
+            };
+            p.on("error", onErr);
+            c.on("open", () => (clearTimeout(t), resolve(c)));
         });
-        c.on("open", () => (clearTimeout(t), resolve(c)));
-    });
-    conn.on("data", (d) => {
-        if (isGroupMessage(d))
+        heard = Date.now();
+        const c = conn;
+        c.on("data", (d) => {
+            if (c !== conn || !isGroupMessage(d))
+                return;
+            heard = Date.now();
             for (const f of fns)
                 f(d);
-    });
-    conn.on("close", onLost);
-    peer.on("disconnected", () => peer.reconnect());
+        });
+        c.on("close", () => c === conn && void rejoin());
+    };
+    const rejoin = async () => {
+        if (closed || reconnecting)
+            return;
+        reconnecting = true;
+        conn = null;
+        while (!closed) {
+            attempt++;
+            status(attempt === 1 ? "Lost the leading phone. Reconnecting…" : `Lost the leading phone. Trying again (${attempt})…`, false);
+            await wait(Math.min(10000, 1000 * 2 ** Math.min(attempt - 1, 4)));
+            try {
+                if (peer && peer.destroyed)
+                    peer = null;
+                await connectOnce();
+                attempt = 0;
+                status("Back with the group", true);
+                break;
+            }
+            catch {
+                // a page reload on the leader: its code comes back in a second or two; keep trying
+                if (attempt >= 3 && peer) {
+                    peer.destroy();
+                    peer = null;
+                }
+            }
+        }
+        reconnecting = false;
+    };
+    status("Joining…", false);
+    await connectOnce();
+    status("With the group", true);
+    const watchdog = setInterval(() => {
+        if (!closed && !reconnecting && Date.now() - heard > REJOIN_SILENT_MS) {
+            conn?.close();
+            void rejoin();
+        }
+    }, 1000);
     return {
         link: {
-            send: (m) => conn.open && conn.send(m),
+            send: (m) => {
+                if (conn?.open)
+                    conn.send(m);
+            },
             onMessage: (fn) => {
                 fns.push(fn);
                 return () => void fns.splice(fns.indexOf(fn), 1);
             },
         },
-        close: () => peer.destroy(),
+        close: () => {
+            closed = true;
+            clearInterval(watchdog);
+            peer?.destroy();
+        },
     };
 }
 export { GROUP_PROTOCOL };

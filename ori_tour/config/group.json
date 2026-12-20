@@ -1,4 +1,4 @@
 {
-  "note": "Where phones find each other to listen together (src/web/grouplink.ts). Empty peer = PeerJS's free public server (0.peerjs.com, no account, no SLA). A self-hosted PeerJS server goes here: {\"host\": \"...\", \"port\": 443, \"path\": \"/\", \"secure\": true}.",
-  "peer": {}
+  "note": "Rendezvous servers where phones find each other to listen together (src/web/grouplink.ts), tried in order. {} is PeerJS's free public server (0.peerjs.com: no account, no uptime promise). Add a self-hosted PeerJS server before the pilot: {\"host\": \"...\", \"port\": 443, \"path\": \"/\", \"secure\": true}. Once phones are connected, the story goes phone to phone, not through the server.",
+  "peers": [{}]
 }

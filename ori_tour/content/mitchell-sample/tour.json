@@ -1,0 +1,190 @@
+{
+  "schema": "ori.tour/1",
+  "id": "mitchell-sample",
+  "title": "Corn Palace sample",
+  "subtitle": "Mitchell, South Dakota",
+  "version": "0.1.0-sample",
+  "status": "SAMPLE. A worked example for a pitch, not a tour. Not reviewed by the City of Mitchell or the Corn Palace. Spots are approximate and unsurveyed.",
+  "credits": [
+    "History drawn only from the sources listed on each stop",
+    "Sample content for ORI's own pitch"
+  ],
+  "safety": {
+    "pictures_only_when_still": true,
+    "still_below_mps": 0.7,
+    "still_for_seconds": 2,
+    "keep_lower_field_clear": true,
+    "note": "While walking the tour is audio only. Stops sit on the sidewalk.",
+    "intro": "Stay on the sidewalk and cross Main Street only at the crossings. Look up from the screen while you walk."
+  },
+  "start": {
+    "name": "Main Street, south of the Corn Palace (approximate)",
+    "position": {
+      "lat": 43.714,
+      "lon": -98.02645
+    },
+    "note": "Where the tour begins. Confirm on site."
+  },
+  "stops": [
+    {
+      "id": "first-palace",
+      "order": 1,
+      "name": "The first palace, 1892",
+      "position": {
+        "lat": 43.71435,
+        "lon": -98.02645
+      },
+      "radius_m": 14,
+      "placement": "SAMPLE: an approximate spot, not surveyed",
+      "facing": {
+        "target_name": "The Corn Palace",
+        "target": {
+          "lat": 43.714644,
+          "lon": -98.026019
+        },
+        "tolerance_deg": 30,
+        "hint": "Face the Corn Palace"
+      },
+      "narration": {
+        "text": "This is a sample stop. In 1892, Mitchell built its first Corn Palace, a wooden castle on Main Street, to show off the rich soil of South Dakota and bring settlers here. Between 1887 and 1930, at least thirty-four corn palaces went up across the Midwest. This is the only one still standing.",
+        "review": "sample: written only from Wikipedia; to be checked with the Corn Palace staff",
+        "audio": "audio/first-palace.m4a",
+        "cues": "audio/first-palace.cues.json",
+        "duration_s": 23.17,
+        "voice": "generated (Kokoro-82M, voice af_heart); placeholder until a human narrator records",
+        "text_sha": "3fe070675048cb4c"
+      },
+      "scene": {
+        "title": "The first palace, 1892",
+        "kind": "list",
+        "kicker": "STOP 1 OF 3 · SAMPLE",
+        "lines": [
+          "1892: a wooden castle on Main Street",
+          "Built to show off the soil and draw settlers",
+          "34+ corn palaces built; this one still stands"
+        ]
+      },
+      "sources": [
+        {
+          "label": "Wikipedia: Corn Palace",
+          "url": "https://en.wikipedia.org/wiki/Corn_Palace"
+        }
+      ],
+      "todo": [
+        "Sample only. Where the 1892 palace stood is not confirmed; the city's history would say.",
+        "A life-size 1892 palace back on its spot is the scene this stop would get; it needs the city's archive photos."
+      ],
+      "figure": null
+    },
+    {
+      "id": "rebuilt",
+      "order": 2,
+      "name": "Built again, and again",
+      "position": {
+        "lat": 43.71465,
+        "lon": -98.02645
+      },
+      "radius_m": 14,
+      "placement": "SAMPLE: an approximate spot, not surveyed",
+      "facing": {
+        "target_name": "The Corn Palace",
+        "target": {
+          "lat": 43.714644,
+          "lon": -98.026019
+        },
+        "tolerance_deg": 30,
+        "hint": "Face the Corn Palace"
+      },
+      "narration": {
+        "text": "This is a sample stop. In 1905, while Mitchell was trying to take the state capital from Pierre, the city built a new Corn Palace. It lost that race, but kept building. In 1921 came the building in front of you, designed by Rapp and Rapp of Chicago, and in 1937 it got its onion domes and minarets.",
+        "review": "sample: written only from Wikipedia; to be checked with the Corn Palace staff",
+        "audio": "audio/rebuilt.m4a",
+        "cues": "audio/rebuilt.cues.json",
+        "duration_s": 22.23,
+        "voice": "generated (Kokoro-82M, voice af_heart); placeholder until a human narrator records",
+        "text_sha": "1b827b858130fd8b"
+      },
+      "scene": {
+        "title": "Built again, and again",
+        "kind": "timeline",
+        "kicker": "STOP 2 OF 3 · SAMPLE",
+        "timeline": [
+          {
+            "year": "1905",
+            "text": "Rebuilt during the bid to be the state capital"
+          },
+          {
+            "year": "1921",
+            "text": "Today's building, by Rapp and Rapp of Chicago"
+          },
+          {
+            "year": "1937",
+            "text": "Onion domes and minarets added"
+          }
+        ]
+      },
+      "sources": [
+        {
+          "label": "Wikipedia: Corn Palace",
+          "url": "https://en.wikipedia.org/wiki/Corn_Palace"
+        }
+      ],
+      "todo": [
+        "Sample only: a real tour is written and checked with the site."
+      ],
+      "figure": null
+    },
+    {
+      "id": "murals",
+      "order": 3,
+      "name": "Corn by numbers",
+      "position": {
+        "lat": 43.71495,
+        "lon": -98.02645
+      },
+      "radius_m": 14,
+      "placement": "SAMPLE: an approximate spot, not surveyed",
+      "facing": {
+        "target_name": "The Corn Palace",
+        "target": {
+          "lat": 43.714644,
+          "lon": -98.026019
+        },
+        "tolerance_deg": 30,
+        "hint": "Face the Corn Palace"
+      },
+      "narration": {
+        "text": "This is a sample stop. Every year the murals come down and new ones go up. Artists draw the design onto black tar paper, coded by color, and crews nail split cobs in twelve natural shades of corn, about three hundred twenty-five thousand ears and a million and a half nails. Oscar Howe, a Native American artist born in South Dakota, designed them from 1948 to 1971.",
+        "review": "sample: written only from Wikipedia; to be checked with the Corn Palace staff",
+        "audio": "audio/murals.m4a",
+        "cues": "audio/murals.cues.json",
+        "duration_s": 26.74,
+        "voice": "generated (Kokoro-82M, voice af_heart); placeholder until a human narrator records",
+        "text_sha": "aa09b184cf30873f"
+      },
+      "scene": {
+        "title": "Corn by numbers",
+        "kind": "list",
+        "kicker": "STOP 3 OF 3 · SAMPLE",
+        "lines": [
+          "A new design every year",
+          "12 natural shades of corn",
+          "About 325,000 ears and 1.5 million nails",
+          "Designed by Oscar Howe, 1948 to 1971"
+        ]
+      },
+      "sources": [
+        {
+          "label": "Wikipedia: Corn Palace",
+          "url": "https://en.wikipedia.org/wiki/Corn_Palace"
+        }
+      ],
+      "todo": [
+        "Sample only. A mural crew nailing corn around the visitor is the figure this stop would get; ORI has no such model yet.",
+        "Oscar Howe's work: how it is spoken of should be checked with those who care for his legacy."
+      ],
+      "figure": null
+    }
+  ],
+  "sample": "SAMPLE TOUR · not reviewed by the City of Mitchell"
+}

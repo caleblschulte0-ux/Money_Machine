@@ -832,3 +832,13 @@ html.demo-meeting #hereHint {
 .group-foot {
   clear: both;
 }
+.group-state {
+  margin-top: 6px;
+  color: var(--warn, #ffbe5a);
+  font-size: 13px;
+}
+.group-state {
+  margin-top: 6px;
+  color: var(--accent);
+  font-size: 13px;
+}

@@ -1,0 +1,55 @@
+{
+  "attribution": "",
+  "layers": {},
+  "labels": [],
+  "legs": [
+    {
+      "from": "start",
+      "to": "first-palace",
+      "routed": false,
+      "metres": 39,
+      "line": [
+        [
+          43.714,
+          -98.02645
+        ],
+        [
+          43.71435,
+          -98.02645
+        ]
+      ]
+    },
+    {
+      "from": "first-palace",
+      "to": "rebuilt",
+      "routed": false,
+      "metres": 33,
+      "line": [
+        [
+          43.71435,
+          -98.02645
+        ],
+        [
+          43.71465,
+          -98.02645
+        ]
+      ]
+    },
+    {
+      "from": "rebuilt",
+      "to": "murals",
+      "routed": false,
+      "metres": 33,
+      "line": [
+        [
+          43.71465,
+          -98.02645
+        ],
+        [
+          43.71495,
+          -98.02645
+        ]
+      ]
+    }
+  ]
+}

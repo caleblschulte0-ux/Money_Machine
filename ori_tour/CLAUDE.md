@@ -319,6 +319,19 @@ first try away from the park.
   prints the gap each second (2026-12-20: -80..-107 ms at the first second,
   then within about 30 ms). The cloud session cannot reach 0.peerjs.com, so the public
   server path is unverified until two phones try it.
+- Made sturdy for the first real try (2026-12-20, later): `config/group.json`
+  `peers` is a LIST of servers tried in order (`[{}]` = public PeerJS; put a
+  self-hosted one first when it exists). Both phones say in plain words what
+  is wrong: no server reachable ("Can't reach the group server from this
+  network. Try Wi-Fi or mobile data, or each phone can play the tour on its
+  own."), wrong code ("No group with that code is open."), lost leader
+  ("Lost the leading phone. Reconnecting…", then "Back with the group").
+  The leader keeps its code across a reload (sessionStorage `ori.group.code`)
+  and reconnects to the server with backoff; followers rejoin on their own
+  (backoff to 10 s, watchdog after 6 s of silence) over a link that stays the
+  same object. `tools/group_rejoin_check.cjs` (local PeerJS) checks join,
+  leader reload -> same code -> follower back, wrong code, no server; all
+  passed 2026-12-20.
 
 ## A new destination is content only (2026-12-16, docs/NEW_SITE.md)
 
@@ -340,6 +353,14 @@ first try away from the park.
   model, and no people unless the tribes co-author them); stop 3 is `held`
   for the Omaha, Ponca, Ioway and Otoe nations; the safety line says the
   mounds are graves. A pitch prop, never a tour.
+- `content/mitchell-sample/` (Corn Palace, Mitchell SD) and
+  `content/mill-city-sample/` (Mill City Museum / Washburn A Mill ruins,
+  Minneapolis): the next two prospects in ori/plan/2027/prospect-briefs.md,
+  written only from their Wikipedia articles, approximate spots, every
+  narration opens "This is a sample stop." Mitchell has no figures; Mill City
+  uses the settler as a generic mill worker (not a named person). Oscar Howe
+  is described plainly; how his work is spoken of is a todo for those who care
+  for his legacy. Pitch props, never tours.
 - `content/mammoth-site-sample/` is the worked example (The Mammoth Site,
   Hot Springs): three stops written only from Wikipedia, approximate spots,
   generated narration, library figures, marked SAMPLE and "not affiliated"

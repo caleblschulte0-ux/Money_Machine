@@ -40,11 +40,17 @@ const tourOf = (folder: string): Promise<Tour | null> => {
   return p;
 };
 
+// what the link says about the connection, in plain words (grouplink.ts)
+let net: { text: string; ok: boolean } = { text: "Joining…", ok: false };
+
 function draw(v: FollowerView): void {
   const s = v.state;
   const status = $("lStatus");
-  if (!v.connected) {
-    status.textContent = s ? "Lost the leading phone…" : "Connecting…";
+  if (!net.ok) {
+    status.textContent = net.text;
+    status.className = "chip warn";
+  } else if (!v.connected) {
+    status.textContent = s ? "Waiting for the leading phone…" : "Connected. Waiting for the tour to start…";
     status.className = "chip warn";
   } else {
     const drift = v.driftMs == null ? "" : ` · ${Math.abs(v.driftMs) <= 40 ? "in sync" : `${v.driftMs} ms`}`;
@@ -79,7 +85,10 @@ async function join(): Promise<void> {
   $("btnJoin").setAttribute("disabled", "");
   $("joinNote").textContent = "Joining…";
   try {
-    group = await joinGroup(code, () => draw(follower?.view() ?? emptyView()));
+    group = await joinGroup(code, (text, ok) => {
+      net = { text, ok };
+      draw(follower?.view() ?? emptyView());
+    });
   } catch (e) {
     $("btnJoin").removeAttribute("disabled");
     $("joinNote").textContent = e instanceof Error ? e.message : String(e);

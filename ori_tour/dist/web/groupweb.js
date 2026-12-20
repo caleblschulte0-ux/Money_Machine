@@ -44,7 +44,12 @@ export async function startSharing(o) {
     panel.hidden = false;
     $("groupCode").textContent = "…";
     $("groupLink").textContent = "Starting a group…";
-    const group = await hostGroup();
+    const status = (text, ok) => {
+        const el = $("groupState");
+        el.textContent = ok ? "" : text;
+        el.hidden = ok;
+    };
+    const group = await hostGroup(status);
     const url = listenUrl(group.code);
     $("groupCode").textContent = group.code.toUpperCase();
     const a = $("groupLink");

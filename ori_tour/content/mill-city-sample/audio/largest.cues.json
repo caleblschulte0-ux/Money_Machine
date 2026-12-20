@@ -1,0 +1,22 @@
+[
+ {
+  "start": 0.0,
+  "end": 1.45,
+  "text": "This is a sample stop."
+ },
+ {
+  "start": 1.8,
+  "end": 4.6,
+  "text": "In front of you are the walls of the Washburn A Mill."
+ },
+ {
+  "start": 4.95,
+  "end": 13.99,
+  "text": "Cadwallader Washburn built the first A Mill here in 1874, and when it was finished it was called the largest flour mill in the world."
+ },
+ {
+  "start": 14.34,
+  "end": 16.92,
+  "text": "The falls of the Mississippi turned its machinery."
+ }
+]
